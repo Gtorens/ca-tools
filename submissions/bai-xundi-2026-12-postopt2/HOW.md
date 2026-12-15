@@ -1,0 +1,155 @@
+# bai-xundi-2026-12-postopt2: 130 covering arrays of strength 2, 3, 4 and 5 below the table by post-optimisation of table arrays
+
+Construction: post-optimisation of covering arrays of the table, the same method as bai-xundi-2026-12-postopt. A table
+array is cut to its first k columns, a row is deleted and the t-tuples it alone covered are covered again by tabu search
+on single entries (the randomized post-optimisation of P. Nayeri, C. J. Colbourn and G. Konjevod, Eur. J. Combin. 34
+(2013) 91-103, doi:10.1016/j.ejc.2012.07.017, with the tabu search of K. J. Nurmela, Discrete Appl. Math. 138 (2004)
+143-152, doi:10.1016/S0166-218X(03)00291-9), repeated while it succeeds. Most arrays then get further columns at fixed N
+(column extension): a column of random symbols is added and all entries are repaired by the same tabu search, repeated
+while it succeeds; a few are column extensions of a table array alone. Some arrays of this folder are extended by rows
+and columns in the same way: a row of random symbols is added to an array of this folder, then columns one at a time,
+each step repaired by the tabu search; one array is a row and column extension of a table array in one step (random
+rows and a random column, repaired by the tabu search, then rows deleted as above). One array is first extended by one column at fixed N
+(the same tabu search) and then post-optimised as above. Every row of claims.csv says which
+of these was done and from which array.
+
+Built from: arrays of the table (table/arrays/, named with their array_sha256 in claims.csv). The starting arrays and
+their authors (named first in credit), with the arrays of this folder that come from each, are:
+
+- CA(30; 2, 30, 4) (Oleksii Kukuiev): CA(29; 2, 29, 4), CA(30; 2, 31, 4)
+- CA(37; 2, 72, 4) (Christopher Smolen): CA(36; 2, 89, 4), CA(37; 2, 95, 4), CA(38; 2, 99, 4), CA(39; 2, 106, 4)
+- CA(48; 2, 343, 4) (Bai XunDi, post-optimisation of Christopher Smolen's CA(49; 2, 343, 4)): CA(48; 2, 344, 4)
+- CA(55; 2, 60, 5) (Bai XunDi, post-optimisation of Christopher Smolen's CA(55; 2, 55, 5)): CA(55; 2, 61, 5)
+- CA(58; 2, 77, 5) (Christopher Smolen): CA(58; 2, 84, 5), CA(59; 2, 88, 5)
+- CA(99; 2, 70, 7) (Oleksii Kukuiev): CA(98; 2, 68, 7)
+- CA(110; 2, 96, 7) (Oleksii Kukuiev): CA(109; 2, 92, 7)
+- CA(121; 2, 128, 7) (Bai XunDi, post-optimisation of Christopher Smolen's CA(124; 2, 128, 7)): CA(122; 2, 129, 7)
+- CA(136; 2, 524, 7) (Bai XunDi, post-optimisation of Christopher Smolen's CA(133; 2, 497, 7)): CA(133; 2, 505, 7)
+- CA(139; 2, 535, 7) (Bai XunDi, post-optimisation of Christopher Smolen's CA(133; 2, 497, 7)): CA(135; 2, 526, 7)
+- CA(142; 2, 542, 7) (Bai XunDi, post-optimisation of Christopher Smolen's CA(133; 2, 497, 7)): CA(140; 2, 536, 7)
+- CA(134; 2, 98, 8) (Christopher Smolen): CA(134; 2, 99, 8)
+- CA(137; 2, 102, 8) (Oleksii Kukuiev): CA(135; 2, 100, 8)
+- CA(178; 2, 732, 8) (Oleksii Kukuiev): CA(176; 2, 734, 8)
+- CA(182; 2, 738, 8) (Oleksii Kukuiev): CA(181; 2, 741, 8)
+- CA(185; 2, 746, 8) (Oleksii Kukuiev): CA(184; 2, 748, 8)
+- CA(178; 2, 132, 9) (Oleksii Kukuiev): CA(177; 2, 130, 9)
+- CA(181; 2, 135, 9) (Oleksii Kukuiev): CA(180; 2, 134, 9)
+- CA(229; 2, 1004, 9) (Bai XunDi, post-optimisation of Oleksii Kukuiev's CA(229; 2, 997, 9)): CA(225; 2, 996, 9)
+- CA(234; 2, 1012, 9) (Oleksii Kukuiev): CA(233; 2, 1017, 9)
+- CA(228; 2, 174, 10) (Bai XunDi, post-optimisation of Matt Van Horn's CA(234; 2, 172, 10)): CA(227; 2, 173, 10)
+- CA(297; 2, 109, 12) (Oleksii Kukuiev): CA(293; 2, 106, 12)
+- CA(342; 2, 240, 12) (Matt Van Horn (the ingredient CA(186; 2, 16, 12)), Christopher Smolen (the ingredient CA(168; 2, 15, 12)), Bai XunDi (the product)): CA(338; 2, 238, 12), CA(340; 2, 241, 12)
+- CA(430; 2, 788, 12) (Oleksii Kukuiev): CA(429; 2, 778, 12)
+- CA(377; 2, 252, 13) (Oleksii Kukuiev): CA(376; 2, 252, 13)
+- CA(423; 2, 326, 13) (Oleksii Kukuiev): CA(422; 2, 325, 13)
+- CA(426; 2, 327, 13) (Oleksii Kukuiev): CA(424; 2, 327, 13)
+- CA(435; 2, 345, 13) (Oleksii Kukuiev): CA(434; 2, 345, 13)
+- CA(535; 2, 449, 14) (Bai XunDi, post-optimisation of Oleksii Kukuiev's CA(537; 2, 449, 14)): CA(534; 2, 446, 14)
+- CA(550; 2, 362, 16) (Oleksii Kukuiev): CA(544; 2, 344, 16)
+- CA(702; 2, 442, 18) (Oleksii Kukuiev): CA(696; 2, 441, 18)
+- CA(1151; 2, 85, 24) (Oleksii Kukuiev): CA(1150; 2, 85, 24)
+- CA(1172; 2, 244, 24) (Oleksii Kukuiev): CA(1167; 2, 236, 24)
+- CA(30; 3, 66, 2) (Pengfei Lian (the ingredient CA(22; 3, 33, 2)), Kleitman and Spencer 1973 and Katona 1973 (the ingredient CA(8; 2, 35, 2)), Bai XunDi (the doubling)): CA(29; 3, 65, 2)
+- CA(31; 3, 70, 2) (Tianqi Tang (the ingredient CA(23; 3, 35, 2)), Kleitman and Spencer 1973 and Katona 1973 (the ingredient CA(8; 2, 35, 2)), Bai XunDi (the doubling)): CA(30; 3, 67, 2)
+- CA(115; 3, 12, 4) (Li Haoqian): CA(114; 3, 12, 4)
+- CA(234; 3, 86, 4) (Bai XunDi, post-optimisation of Craig Vander Galien's CA(237; 3, 85, 4)): CA(233; 3, 85, 4)
+- CA(272; 3, 110, 4) (Dohyeon Kim): CA(271; 3, 100, 4)
+- CA(275; 3, 114, 4) (Dohyeon Kim): CA(274; 3, 111, 4)
+- CA(278; 3, 117, 4) (Dohyeon Kim): CA(277; 3, 115, 4)
+- CA(284; 3, 131, 4) (Dohyeon Kim): CA(283; 3, 118, 4)
+- CA(287; 3, 135, 4) (Dohyeon Kim): CA(286; 3, 132, 4)
+- CA(516; 3, 157, 5) (Craig Vander Galien): CA(499; 3, 157, 5)
+- CA(931; 3, 64, 7) (Mickael Bergeron): CA(929; 3, 59, 7)
+- CA(1182; 3, 170, 7) (Bai XunDi, post-optimisation of Christopher Smolen's CA(1183; 3, 170, 7)): CA(1181; 3, 115, 7)
+- CA(1449; 3, 91, 8) (Bai XunDi, post-optimisation of Christopher Smolen's CA(1455; 3, 91, 8)): CA(1446; 3, 82, 8)
+- CA(1655; 3, 13, 10) (Matt Van Horn): CA(1653; 3, 13, 10)
+- CA(2115; 3, 16, 10) (Justus Jeserigk): CA(2114; 3, 16, 10)
+- CA(2160; 3, 18, 10) (Justus Jeserigk): CA(2150; 3, 17, 10)
+- CA(2330; 3, 22, 10) (Oleksii Kukuiev (the ingredients CA(1289; 3, 11, 10) and CA(116; 2, 12, 10)), Bai XunDi (the doubling and the post-optimisation)): CA(2329; 3, 21, 10)
+- CA(2590; 3, 35, 10) (Bai XunDi, post-optimisation of Sherwood, Martirosyan and Colbourn 2006, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, and Nayeri, Colbourn and Konjevod 2013, from the CA_Database of Aaron Dwyer's CA(2599; 3, 35, 10)): CA(2589; 3, 33, 10)
+- CA(2596; 3, 37, 10) (Bai XunDi, post-optimisation of Sherwood, Martirosyan and Colbourn 2006, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, and Nayeri, Colbourn and Konjevod 2013, from the CA_Database of Aaron Dwyer's CA(2607; 3, 37, 10)): CA(2595; 3, 36, 10)
+- CA(2607; 3, 41, 10) (Bai XunDi, post-optimisation of Sherwood, Martirosyan and Colbourn 2006, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, and Nayeri, Colbourn and Konjevod 2013, from the CA_Database of Aaron Dwyer's CA(2615; 3, 41, 10)): CA(2602; 3, 38, 10)
+- CA(2616; 3, 47, 10) (Bai XunDi, post-optimisation of Sherwood, Martirosyan and Colbourn 2006, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, and Nayeri, Colbourn and Konjevod 2013, from the CA_Database of Aaron Dwyer's CA(2621; 3, 47, 10)): CA(2611; 3, 42, 10)
+- CA(2620; 3, 50, 10) (Sherwood, Martirosyan and Colbourn 2006, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, and Nayeri, Colbourn and Konjevod 2013, from the CA_Database of Aaron Dwyer (the starting array CA(2628; 3, 50, 10)), Thibaud Francony (the post-optimisation)): CA(2618; 3, 48, 10)
+- CA(2640; 3, 120, 10) (Craig Vander Galien): CA(2627; 3, 51, 10)
+- CA(2864; 3, 15, 12) (M. Drake Stapleton): CA(2862; 3, 15, 12)
+- CA(4296; 3, 29, 12) (Craig Vander Galien): CA(4223; 3, 29, 12)
+- CA(4308; 3, 30, 12) (Craig Vander Galien): CA(4274; 3, 30, 12)
+- CA(4320; 3, 32, 12) (Craig Vander Galien): CA(4285; 3, 31, 12)
+- CA(4332; 3, 38, 12) (Craig Vander Galien): CA(4301; 3, 33, 12)
+- CA(4344; 3, 42, 12) (Craig Vander Galien): CA(4326; 3, 39, 12)
+- CA(4356; 3, 54, 12) (Craig Vander Galien): CA(4335; 3, 43, 12)
+- CA(4368; 3, 132, 12) (Craig Vander Galien): CA(4361; 3, 60, 12)
+- CA(3370; 3, 12, 14) (M. Drake Stapleton): CA(3365; 3, 12, 14)
+- CA(3541; 3, 14, 14) (Bai XunDi, post-optimisation of Christopher Smolen's CA(3549; 3, 14, 14)): CA(3536; 3, 13, 14)
+- CA(5225; 3, 19, 14) (Bai XunDi, post-optimisation of T. N. Sitjar (tns-research)'s CA(5255; 3, 19, 14)): CA(5224; 3, 19, 14)
+- CA(8015; 3, 37, 14) (Craig Vander Galien): CA(7765; 3, 37, 14)
+- CA(8050; 3, 43, 14) (Craig Vander Galien): CA(7970; 3, 38, 14)
+- CA(8054; 3, 47, 14) (Craig Vander Galien): CA(7998; 3, 44, 14)
+- CA(4079; 3, 17, 15) (Arihant Bansal): CA(4069; 3, 17, 15)
+- CA(4083; 3, 18, 15) (Craig Vander Galien): CA(4071; 3, 18, 15)
+- CA(7464; 3, 25, 15) (Craig Vander Galien): CA(7462; 3, 24, 15)
+- CA(7607; 3, 34, 15) (Christopher Smolen): CA(7589; 3, 33, 15)
+- CA(7653; 3, 36, 15) (Christopher Smolen): CA(7638; 3, 35, 15)
+- CA(8085; 3, 37, 15) (Craig Vander Galien): CA(8057; 3, 37, 15)
+- CA(8100; 3, 38, 15) (Craig Vander Galien): CA(8059; 3, 38, 15)
+- CA(8115; 3, 44, 15) (Craig Vander Galien): CA(8061; 3, 39, 15)
+- CA(8130; 3, 51, 15) (Craig Vander Galien): CA(8101; 3, 45, 15)
+- CA(8816; 3, 21, 17) (Craig Vander Galien): CA(8810; 3, 21, 17)
+- CA(6822; 3, 13, 18) (Craig Vander Galien): CA(6803; 3, 13, 18)
+- CA(6830; 3, 14, 18) (Craig Vander Galien): CA(6812; 3, 14, 18)
+- CA(6841; 3, 17, 18) (Craig Vander Galien): CA(6831; 3, 17, 18)
+- CA(6843; 3, 18, 18) (Craig Vander Galien): CA(6834; 3, 18, 18)
+- CA(6844; 3, 20, 18) (Arihant Bansal): CA(6837; 3, 19, 18)
+- CA(9440; 3, 21, 18) (Craig Vander Galien): CA(9436; 3, 21, 18)
+- CA(12353; 3, 26, 18) (Dohyeon Kim): CA(12304; 3, 25, 18)
+- CA(12617; 3, 32, 18) (Craig Vander Galien): CA(12528; 3, 27, 18)
+- CA(9747; 3, 21, 19) (Justus Jeserigk): CA(9677; 3, 21, 19)
+- CA(9329; 3, 12, 20) (Alexander LaVerdi (Independent; search); starting array by Cohen, Colbourn and Ling construction): CA(9321; 3, 12, 20)
+- CA(9690; 3, 14, 20) (Christopher Smolen): CA(9679; 3, 13, 20)
+- CA(9880; 3, 16, 20) (Christopher Smolen): CA(9863; 3, 15, 20)
+- CA(12124; 3, 24, 21) (Craig Vander Galien): CA(12092; 3, 24, 21)
+- CA(12006; 3, 8, 22) (Craig Vander Galien): CA(11953; 3, 8, 22)
+- CA(12046; 3, 9, 22) (Craig Vander Galien): CA(12008; 3, 9, 22)
+- CA(12073; 3, 10, 22) (Craig Vander Galien): CA(12041; 3, 10, 22)
+- CA(12128; 3, 14, 22) (Craig Vander Galien): CA(12097; 3, 14, 22)
+- CA(12150; 3, 19, 22) (Craig Vander Galien): CA(12132; 3, 19, 22)
+- CA(12151; 3, 20, 22) (Craig Vander Galien): CA(12135; 3, 20, 22)
+- CA(12154; 3, 24, 22) (Arihant Bansal): CA(12138; 3, 21, 22)
+- CA(15581; 3, 25, 23) (Craig Vander Galien): CA(15542; 3, 25, 23)
+- CA(15584; 3, 26, 23) (Craig Vander Galien): CA(15559; 3, 26, 23)
+- CA(15562; 3, 12, 24) (Craig Vander Galien): CA(15546; 3, 12, 24)
+- CA(15584; 3, 14, 24) (Craig Vander Galien): CA(15549; 3, 14, 24)
+- CA(15594; 3, 16, 24) (Craig Vander Galien): CA(15567; 3, 16, 24)
+- CA(15599; 3, 17, 24) (Craig Vander Galien): CA(15573; 3, 17, 24)
+- CA(15602; 3, 18, 24) (Craig Vander Galien): CA(15580; 3, 18, 24)
+- CA(15605; 3, 19, 24) (Craig Vander Galien): CA(15586; 3, 19, 24)
+- CA(15607; 3, 20, 24) (Craig Vander Galien): CA(15590; 3, 20, 24)
+- CA(15612; 3, 26, 24) (Arihant Bansal): CA(15593; 3, 21, 24)
+- CA(382; 4, 40, 3) (Murdo Connochie): CA(381; 4, 40, 3)
+- CA(423; 4, 46, 3) (Murdo Connochie): CA(422; 4, 46, 3)
+- CA(438; 4, 47, 3) (Murdo Connochie): CA(437; 4, 47, 3)
+- CA(4950; 4, 22, 6) (Craig Vander Galien): CA(4786; 4, 21, 6)
+- CA(5824; 4, 10, 8) (Justus Jeserigk): CA(5760; 4, 10, 8)
+- CA(7056; 4, 11, 8) (Justus Jeserigk): CA(7033; 4, 11, 8)
+- CA(13950; 4, 9, 10) (Craig Vander Galien): CA(13705; 4, 9, 10)
+- CA(14239; 4, 10, 10) (Craig Vander Galien): CA(14116; 4, 10, 10)
+- CA(14434; 4, 12, 10) (Arihant Bansal): CA(14248; 4, 12, 10)
+- CA(18914; 4, 13, 10) (Craig Vander Galien): CA(18751; 4, 13, 10)
+- CA(27558; 4, 9, 12) (Craig Vander Galien): CA(27225; 4, 9, 12)
+- CA(28224; 4, 10, 12) (Craig Vander Galien): CA(27746; 4, 10, 12)
+- CA(28327; 4, 13, 12) (Craig Vander Galien): CA(28009; 4, 12, 12)
+- CA(21810; 5, 11, 6) (Craig Vander Galien): CA(21477; 5, 11, 6)
+
+Program: programs/cas_core.h (the search: coverage counts for every t-set of columns, moves that set one cell, chosen
+from a random uncovered tuple, with a tabu list on cells) and its driver programs/cas_cpu.c (OpenMP, one search chain per
+thread); programs/cas_gpu.cu runs the same chains on a GPU, one chain per GPU thread. Build:
+`gcc -O3 -march=native -fopenmp -DT=t cas_cpu.c -o cas<t> -lm` for strength t, and with `-DCNT16` added for N > 255.
+Usage: `cas<t> -k K -v V -N N -s START -c 4 -t SECONDS -o OUT --tabu 2 --noise 0 [--descend] --stopat N_TARGET`. START is an
+array with at most K columns (a table array is first cut to its first K columns); missing columns and rows are filled
+with random symbols, and rows beyond N are removed greedily first (the row that alone covers the fewest tuples). With --descend, after each complete array the next row is
+removed. Row deletion uses START = the table array and --descend; column extension uses START = the previous array with
+K one larger. The search is stochastic and took seconds to minutes per step, so the array files are their own record;
+every array of this folder was checked exhaustively.
+
+AI tools used: yes
