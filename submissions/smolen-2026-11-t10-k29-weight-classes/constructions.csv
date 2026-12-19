@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+10,2,29,142506,CA_142506_10_29_2.cert.json,"construction certificate CA_142506_10_29_2.cert.json in this folder (weightclass-1 of tools/construction_cert.py, ca-tools, 2026-11-28): strength 10 proved exactly by the symmetry of the array under column permutations","Weight-class array of Eq. 1 of Torres-Jimenez, Izquierdo-Marquez, Gonzalez-Gomez and Avila-George 2015 (weights 5 and 25)",direct-tiga2015,Christopher Smolen,

@@ -1,0 +1,7 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,16,26,391,CA_391_2_26_16.txt,"Python 3.13, python rebuild.py using the exact vectors in HOW.md","Cyclic cover starter with one fixed point, focused probabilistic local search, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 26
+2,19,34,613,CA_613_2_34_19.txt,"Python 3.13, python rebuild.py using the exact vectors in HOW.md","Cyclic cover starter with one fixed point, focused probabilistic local search, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 34
+2,21,39,781,CA_781_2_39_21.txt,"Python 3.13, python rebuild.py using the exact vectors in HOW.md","Cyclic cover starter with one fixed point, focused probabilistic local search, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 39
+2,22,37,778,CA_778_2_37_22.txt,"Python 3.13, python rebuild.py using the exact vectors in HOW.md","Cyclic cover starter with one fixed point, palindromic simulated annealing, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 35 through 37
+2,22,42,883,CA_883_2_42_22.txt,"Python 3.13, python rebuild.py using the exact vectors in HOW.md","Cyclic cover starter with one fixed point, focused probabilistic local search, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 42
+2,24,48,1105,CA_1105_2_48_24.txt,"Python 3.13, python rebuild.py using the exact vectors in HOW.md","Cyclic cover starter with one fixed point, focused probabilistic local search, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 48

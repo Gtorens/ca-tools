@@ -1,0 +1,94 @@
+# Arrays copied from Aaron Dwyer's CA_Database
+
+The 85 files below are copies of arrays from Aaron Dwyer's CA_Database,
+https://github.com/aadwyer/CA_Database, which is licensed under the GNU General Public License,
+version 3 (GPL-3.0). They are redistributed here under that licence, not under CC BY 4.0. The
+licence text is in GPL-3.0.txt in this folder. The files are in table/arrays/. Some files hold the array in the row order of
+CAs::dwyerCA (constant rows moved to the top), as table/README.md says; the covering property is
+unchanged. Each file's row in table/ca_table.csv names its source and the person credited.
+
+- CA_1024_5_6_4.txt
+- CA_111_4_6_3.txt
+- CA_1175_3_11_9.txt
+- CA_1195_3_12_9.txt
+- CA_123_4_7_3.txt
+- CA_125_3_6_5.txt
+- CA_1292_3_11_10.txt
+- CA_1299_3_12_10.txt
+- CA_16_2_5_4.txt
+- CA_1844_4_7_6.txt
+- CA_1858_3_13_10.txt
+- CA_1885_3_14_10.txt
+- CA_1975_4_8_6.txt
+- CA_2401_4_8_7.txt
+- CA_240_3_5_6.txt
+- CA_243_5_6_3.txt
+- CA_2557_3_25_10.txt
+- CA_2558_3_26_10.txt
+- CA_2564_3_27_10.txt
+- CA_256_4_5_4.txt
+- CA_2579_3_28_10.txt
+- CA_2584_3_30_10.txt
+- CA_2589_3_32_10.txt
+- CA_258_3_6_6.txt
+- CA_2599_3_35_10.txt
+- CA_25_2_6_5.txt
+- CA_2607_3_37_10.txt
+- CA_2615_3_41_10.txt
+- CA_2621_3_47_10.txt
+- CA_2628_3_50_10.txt
+- CA_2768_4_9_6.txt
+- CA_27_3_4_3.txt
+- CA_3125_5_6_5.txt
+- CA_3208_4_10_6.txt
+- CA_343_3_8_7.txt
+- CA_351_5_7_3.txt
+- CA_3569_4_9_7.txt
+- CA_3671_4_11_6.txt
+- CA_3839_6_18_3.txt
+- CA_3944_4_12_6.txt
+- CA_39_3_7_3.txt
+- CA_4027_4_13_6.txt
+- CA_405_5_8_3.txt
+- CA_405_5_9_3.txt
+- CA_4080_4_14_6.txt
+- CA_4096_4_9_8.txt
+- CA_4096_6_7_4.txt
+- CA_4132_4_15_6.txt
+- CA_4203_4_16_6.txt
+- CA_4259_4_17_6.txt
+- CA_42_3_8_3.txt
+- CA_4315_4_18_6.txt
+- CA_44_3_243_2.txt
+- CA_45_3_246_2.txt
+- CA_472_3_9_7.txt
+- CA_479_3_10_7.txt
+- CA_48_3_280_2.txt
+- CA_49_2_8_7.txt
+- CA_512_3_10_8.txt
+- CA_5422_4_19_6.txt
+- CA_5584_4_20_6.txt
+- CA_5743_4_21_6.txt
+- CA_5895_4_22_6.txt
+- CA_6062_4_23_6.txt
+- CA_6125_4_10_8.txt
+- CA_6176_4_24_6.txt
+- CA_625_4_6_5.txt
+- CA_6325_4_25_6.txt
+- CA_6456_4_26_6.txt
+- CA_645_4_100_3.txt
+- CA_64_2_9_8.txt
+- CA_64_3_6_4.txt
+- CA_64_5_14_2.txt
+- CA_6561_4_10_9.txt
+- CA_657_4_105_3.txt
+- CA_6606_4_27_6.txt
+- CA_66_3_1712_2.txt
+- CA_66_4_38_2_74dde85d.txt
+- CA_6714_4_28_6.txt
+- CA_729_3_10_9.txt
+- CA_729_6_7_3.txt
+- CA_81_2_10_9.txt
+- CA_81_4_5_3.txt
+- CA_910_4_7_5.txt
+- CA_9_2_4_3.txt

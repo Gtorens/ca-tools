@@ -1,0 +1,17 @@
+{
+ "format": "construction-cert-1",
+ "construction": "weightclass-1",
+ "t": 10,
+ "v": 2,
+ "k": 29,
+ "weights": [
+  5,
+  25
+ ],
+ "expected": {
+  "N": 142506,
+  "k": 29,
+  "array_sha256": "3bb10eaccc1fa7d3b67f5d6447d840bcdef413060dccdef528274e5674dc3a92"
+ },
+ "notes": "Eq. 1 of Torres-Jimenez, Izquierdo-Marquez, Gonzalez-Gomez and Avila-George 2015 at t = 10, k = 29: weights (k - t + 1) j + (floor(t/2) mod (k - t + 1)), j >= 0, that is 5 and 25"
+}

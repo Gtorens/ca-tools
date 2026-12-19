@@ -1,0 +1,4 @@
+id,op,A,B,spec,v,N,k
+n0,base,,,SCA_Bose:7,7,49,8
+n1,base,,,table:CA_111_2_91_7.txt,7,111,91
+n2,PCA,n0,n1,,7,153,708

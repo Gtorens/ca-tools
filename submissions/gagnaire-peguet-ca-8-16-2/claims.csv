@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+8,2,16,1088,CA_1088_8_16_2.txt,Exact Python 3.10+ recipe in HOW.md,Greedy coset coverage and local search over affine binary functions on F2^4,new https://github.com/InfinitySpeed/ca-tools/blob/covering-array-1088-8-16-2/submissions/gagnaire-peguet-ca-8-16-2/HOW.md,Thibault Gagnaire--Peguet,AI-assisted search; exact verification of all 12870 eight-column subsets.

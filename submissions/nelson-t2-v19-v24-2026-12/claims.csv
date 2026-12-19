@@ -1,0 +1,3 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,19,33,595,CA_595_2_33_19.txt,"Python 3.13, python rebuild.py using the exact starters in HOW.md","Cyclic cover starter with one fixed point, palindromic search by simulated annealing, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 33
+2,24,43,990,CA_990_2_43_24.txt,"Python 3.13, python rebuild.py using the exact starters in HOW.md","Cyclic cover starter with one fixed point, palindromic search by simulated annealing, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 42 and 43

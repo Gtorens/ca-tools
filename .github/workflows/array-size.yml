@@ -1,0 +1,40 @@
+# The commit status "array size" of every pull request (tools/array_lock.py). The ruleset of main requires it.
+# Runs from main (workflow_run), so a pull request cannot change it, and reads nothing but names and sizes.
+name: Array size
+on:
+  workflow_run:
+    workflows: ["Consistency"]
+    types: [requested, completed]
+permissions:
+  contents: read
+  statuses: write
+  pull-requests: write    # one comment when a pull request of a contributor brings files above 1 MiB
+jobs:
+  status:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: tools
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 tools/array_lock.py --repo "$GITHUB_REPOSITORY" --sha "$SHA"
+      - name: One comment on the choice of deposit, when a contributor's pull request brings files above 1 MiB
+        if: github.event.action == 'completed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          v=$(python3 tools/array_lock.py --repo "$GITHUB_REPOSITORY" --sha "$SHA" --dry-run | head -1)
+          case "$v" in pending:*) ;; *) exit 0;; esac
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq ".[] | select(.head.sha == \"$SHA\") | .number" | head -1)
+          [ -n "$pr" ] || exit 0
+          author=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .user.login)
+          [ "$author" != "$GITHUB_REPOSITORY_OWNER" ] || exit 0
+          mark='<!-- deposit-choice -->'
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments?per_page=100" --jq '.[].body' | grep -qF "$mark"; then exit 0; fi
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body-file tools/deposit_choice.md

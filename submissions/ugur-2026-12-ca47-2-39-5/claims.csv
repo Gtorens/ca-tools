@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,5,39,47,CA_47_2_39_5.txt,"programs/ca_extend.py and programs/ca_solver.py in this folder, runs and seeds in HOW.md","Column extension at fixed N by tabu search (Nurmela 2004 style), all cells free, of the table array CA(47; 2, 38, 5) by Oleksii Kukuiev (CA_47_2_38_5.txt)",tabu-n2004,O. Uğur,submitted by email to contact@coveringarraytools.org on 2026-12-06; also at https://github.com/0xAttrition/covering-array-47-2-39-5 with a Lean proof

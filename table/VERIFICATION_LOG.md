@@ -1,5 +1,10 @@
 # Verification log
 
+How the checks of the table were run, by date: a narrative, not a record per row. The record of
+each row is its `verify_stamp` (verifier, version or commit, date, machine) and its `array_sha256`
+(or `family_sha256`) in `ca_table.csv`. The checks of submissions (since 2026-10-18) are
+reported in their pull requests.
+
 ## Run of record, 2026-08-23
 
 Venue: Apple Silicon Mac, 16 cores, R 4.6.1, macOS Tahoe 26.6.2.
@@ -514,3 +519,49 @@ orbits) and rejected a family with one changed entry (`gpu/gpu_cphf_test.sh`, al
 four older certificates were checked again by it too, with the same result (RUNS.txt). `array_sha256` of
 each row is the hash of the array that `cphf_tools_pp.c expand` writes from the family (computed in the
 cloud workspace, 2026-10-29).
+
+## CA(885721; 5, 7381, 9) from a cyclic CPHF, 2026-10-31
+
+One S8 row, given by the certificate `certificates/CPHF_15_7381_9_5.txt` (no array file), found by stage C
+of the same batch of `../tools/cphf/symcphf_pp.c` on the maintainer's MacBook Pro (Apple M4 Max, 14
+threads), 2026-10-29 to 2026-10-30 (`../tools/cphf/RUNS.txt`): CPHF(15; 7381, 9, 5), one column orbit of
+length 7381, every row a Singer cycle of PGL(5, 9). The snapshot had 3129544 at k = 7381 and 2060042 to
+3129544 at k = 1211 to 7380. The family was checked first by `../tools/cphf/gpu/cphfcheck_metal.m` on the
+GPU (symmetry certificate and all 123,498,324,283,005 representative 5-sets, uncovered 0, 5952.4 s), then
+exactly by `../tools/cphf/repcheck_pp.c` (uncovered 0, 63,866 s, 12 threads), and its expanded array was
+sampled on 2 x 10^7 random 5-sets (uncovered 0). `array_sha256` is the hash of the 13.1 GB array that
+`cphf_tools_pp.c expand` writes from the family (computed in the cloud workspace, 2026-10-30).
+
+## CA(249985; 6, 781, 4) by fusing the CA(249985; 6, 781, 5) of a certificate, 2026-10-31
+
+One S8 row, check method "certificate + fusing" (README.md, tier VERIFIED). The family
+`certificates/CPHF_16_781_5_6.txt`, checked exactly on 2026-10-28 by `../tools/cphf/repcheck_pp.c`
+and again by `../tools/cphf/gpu/cphfcheck_metal.m` (2,375,270,917,656 representative 6-sets,
+uncovered 0, both), expands to a CA(249985; 6, 781, 5). Writing symbol 4 as 0 in every column gives
+a CA(249985; 6, 781, 4): every 6-tuple over 0..3 is the image of one over 0..4, which the array
+covers (Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, Lemma 3.1). The fused array was
+built in the cloud workspace (`cphf_tools_pp expand` piped through the substitution, 390,476,570
+bytes, sha256 1dac7c07..., which is the row's `array_sha256`) and spot-checked directly on 300,000
+random sets of 6 columns, seed 7: every one of the 4096 tuples was present in every set; as a
+control, the first 50,000 rows alone missed tuples in one of 200 sets. The table had 265607 to
+381360 at k = 411 to 781 (`CERTIFICATES.csv` lists the family a second time for this row).
+
+
+## CA(249983; 6, 781, 4) by fusing with two rows removed, 2026-11-01
+
+One S8 row, check method "certificate + fusing". The same certificate as the row above
+(`certificates/CPHF_16_781_5_6.txt`, checked exactly by `../tools/cphf/repcheck_pp.c` and
+`../tools/cphf/gpu/cphfcheck_metal.m`), expanded by `../tools/cphf/cphfcheck.c` (its expansion has
+sha256 346d7a6c..., the hash listed for the CA(249985; 6, 781, 5)), then reduced to 4 symbols with two
+rows removed by `../tools/cphf/fuse2.c`, the full form of Lemma 3.1 of Colbourn, Keri, Rivas Soriano and
+Schlage-Puchta (2010): the first run (all 0) becomes all 4 under the transposition 0 <-> 4 in every
+column and is removed; every remaining 4 in column c is replaced by the entry of the next run in column c
+(0 if that entry is 4), and that run is removed. A tuple over 0..3 covered only by the removed run is
+covered after the replacement by the run that showed it with a 4 in one position. The result has sha256
+c5b9452e... (the row's `array_sha256`) and was spot-checked on 300,000 random sets of 6 columns, seed 7:
+every one of the 4096 tuples in every set. Controls: on CPHF(3; 31, 5, 3) and CPHF(3; 91, 9, 3) the same
+program gives CA(371; 3, 31, 4) and CA(2183; 3, 91, 8), both verified in full by `../ca_verify.c`, and the
+second with its first row removed misses tuples. The table had 249985 at k = 411 to 781 (the fused row of
+2026-10-31) and 249983 at k = 354 to 410 (Torres-Jimenez and Izquierdo-Marquez, CITED).
+
+Rebuild: `cphfcheck certificates/CPHF_16_781_5_6.txt 6 5 expand FIFO` with `fuse2 4 6 0 1 OUT < FIFO`.

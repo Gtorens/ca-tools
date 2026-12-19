@@ -1,0 +1,5 @@
+# Submissions the maintainer entered on behalf of the people credited in them, whose folder names do not
+# start with smolen- (the maintainer's own). The array pages say who entered these. One folder name per line.
+bergeron-rms-2026-10           # pull request #1, opened by the maintainer, from Mickael Bergeron's repository
+bai-xundi-2026-11-deposit-t5t6 # pull request #106, opened by the maintainer, from Bai XunDi's deposit
+wagner-colbourn-simos-2022-cphfs # pushed by the maintainer, the published hash families of Wagner, Colbourn and Simos

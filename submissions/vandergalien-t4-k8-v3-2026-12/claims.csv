@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+4,3,8,127,CA_127_4_8_3.txt,Python 3 (tested on 3.15.2): save the Python block in HOW.md as regenerate.py and run python3 regenerate.py > CA_127_4_8_3.txt,"Group development of three ternary starters under AGL(1,8) on columns and global symbol negation mod 3. CP-SAT set cover selects disjoint orbits of sizes 1 (all-zero row), 112 and 14.",group-ms2005,Craig Vander Galien,AI-assisted.

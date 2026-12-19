@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this table, its arrays or its tools, please cite it as below, with the version or commit you used. Each row of the table names its own source; please also cite the authors of the rows you use."
+title: "ca-tools: a maintained table of covering arrays, with checked arrays and the tools that verify them"
+type: dataset
+authors:
+  - family-names: Smolen
+    given-names: Christopher
+    orcid: "https://orcid.org/0009-0002-9537-7961"
+doi: "10.5281/zenodo.24168008"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24168008"
+    description: "All versions of the table on Zenodo"
+  - type: doi
+    value: "10.5281/zenodo.24168009"
+    description: "Release table-2026.11"
+  - type: doi
+    value: "10.5281/zenodo.24229301"
+    description: "Release table-2026.11.14"
+repository-code: "https://github.com/chrispbsmolen/ca-tools"
+url: "https://coveringarraytools.org/"
+license:
+  - CC-BY-4.0
+  - MIT
+keywords:
+  - covering arrays
+  - combinatorial testing
+  - combinatorial design
+  - best known sizes
+  - verified arrays
+references:
+  - type: report
+    title: "Cyclic covering perfect hash families: new covering arrays of strength five and six with exact certificates"
+    authors:
+      - family-names: Smolen
+        given-names: Christopher
+    doi: "10.5281/zenodo.23751687"

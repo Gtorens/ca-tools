@@ -1,0 +1,4 @@
+# CPHF(2; 23, 9, 4) read back from the stored array 0ac2da7d444cb1e6 (tools/cphf/readback.py, 2026-12-03)
+# read in the coding GF(3)[x]/(x^2+1), stored in the Conway coding; expansion equals the array with symbols 0>0,1>1,2>2,3>4,4>5,5>3,6>8,7>6,8>7
+1103 1330 741 1223 1355 1313 1217 1191 782 1257 1140 1001 809 974 1118 794 1073 1033 1312 1004 1409 1333 1115
+889 1182 934 1081 1441 809 1409 1020 1261 1385 1236 767 820 1087 853 822 1379 737 1339 1415 765 936 731

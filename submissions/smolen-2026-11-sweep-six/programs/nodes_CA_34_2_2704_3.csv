@@ -1,0 +1,4 @@
+id,op,A,B,spec,v,N,k
+n0,base,,,table:CA_18_2_52_3.txt,3,18,52
+n1,base,,,table:CA_18_2_52_3.txt,3,18,52
+n2,DP,n0,n1,,3,34,2704

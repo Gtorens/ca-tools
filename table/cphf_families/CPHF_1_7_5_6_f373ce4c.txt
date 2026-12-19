@@ -1,0 +1,2 @@
+# CPHF(1; 7, 5, 6) read back from the stored array f373ce4cd5b55741 (tools/cphf/readback.py, 2026-12-03)
+14780 2851 13086 1731 5456 6166 6136

@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+3,5,37,339,CA_339_3_37_5.txt,"programs/rebuild339.py (six fixed schedules, no input); search: programs/mixwalk.cpp repair walk, seed 0, step 2716","projective blocks of Raaphorst, Moura and Stevens (121 and 123 rows) with Mickael Bergeron's shifted copies, 75 plane rows and 20 grid rows, four columns repaired by a coordinated search",lfsr-rms2014,"John Dashiel Gettings",submitted by email

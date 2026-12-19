@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+4,4,18,576,array.txt,Rebuild from HOW.md in this directory. The 584-row version is at https://github.com/tianqitang1/ca-tools/tree/d7841c35cd4bd92874c21602eb4d94b528902fdb/submissions/quaternary-split,Tzanakis et al. two LFSR blocks extended by two labels per block using a line cover with duplicated points,lfsr-tmps2016;polychrome-bai2026,Tianqi Tang,AI-assisted search. All old messages retained in both blocks.

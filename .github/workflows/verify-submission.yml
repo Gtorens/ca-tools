@@ -1,36 +1,62 @@
 # Verify covering array submissions (see submissions/README.md).
 #
-# Runs on pull requests that touch submissions/**. It uses the
-# pull_request_target event so that it can comment on pull requests
-# from forks too. That event runs with a write token, so this workflow
-# never executes anything from the pull request: the tools, the
-# verifier and the table come from the base branch (checkout "base"),
-# and the pull request (checkout "pr") is only read as data.
+# Runs on pull requests that touch submissions/**, with the pull_request
+# event and read-only access (GitHub disables pull_request_target on public
+# repositories from 2 December 2026). The tools, the verifier and the table
+# come from the base branch as it is when the run starts (checkout "base"),
+# not from the commit the pull request was opened on, which GitHub does not
+# move forward when the pull request is pushed to; the pull
+# request is fetched with plain git from refs/pull/<n>/head into "pr" and
+# only read as data. Pull requests from first-time contributors wait for a
+# maintainer to approve the run.
+#
+# This workflow cannot comment (read-only). It saves the report as the
+# artifact "submission-report"; verify-report.yml (workflow_run, base
+# branch, write access) posts it. Because a pull request can change this
+# file, verify-report.yml checks the changed paths itself from the API and
+# marks the report untrusted if anything outside submissions/<slug>/ changed.
+#
+# The check only reports. The table rows are added after merge, by
+# table-page.yml on main, which checks the submission again with the
+# trusted tools against the table at that moment.
+#
+# An upgrade request (upgrade.csv) and construction certificates (constructions.csv), both since
+# 2026-11-02, get the light checks of tools/check_upgrades.py and tools/check_constructions.py
+# here, also run by check_submission.py, as reports only.
+#
+# A certificate submission (certificates.csv, since 2026-11-02) gets the light
+# check here (tools/check_certificates.py --light, run by check_submission.py):
+# format, identity and duplicates, the estimate and plan of the exact check, and
+# a small screen. Its exact check runs after merge on main, in shards
+# (certificate-check.yml), because a run on a pull request executes the pull
+# request's own copy of this workflow and its verdict cannot be trusted.
 
 name: Verify submission
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
     paths: ["submissions/**"]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: submission-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
-  # GitHub-hosted runner: 2 cores, 6 hour job limit.
+  # GitHub-hosted runner for a public repository: 4 cores, 6 hour job limit. The check uses
+  # 2 threads (the budgets and the cost model of ca_verify were measured with 2).
   THREADS: "2"
   BUDGET_MINUTES: "15"          # per array
   TOTAL_BUDGET_MINUTES: "300"   # all submissions in the pull request
-  SCREEN_THRESHOLD: "1e10"      # C(k,t) * v^t above this: screen instead
+  SCREEN_THRESHOLD: "0"         # 0 is off. An array is screened when its predicted full check takes more than 40 percent of the budget (FULL_FRACTION in tools/check_submission.py). Until 2026-11-02 this was 5e10, a limit on C(k,t) * v^t
   PR: ${{ github.event.pull_request.number }}
   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-  SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+  ASSOC: ${{ github.event.pull_request.author_association }}
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -38,25 +64,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
-      - name: Check out the trusted tools and table (base branch)
+      - name: Check out the tools and table (current tip of the base branch)
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.base.ref }}
           path: base
           persist-credentials: false
 
-      - name: Check out the pull request branch (read as data only)
-        uses: actions/checkout@v4
-        with:
-          path: pr
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
-          token: ${{ secrets.TABLE_BOT_TOKEN || github.token }}
-          persist-credentials: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-
-      - name: Build ca_verify and constant_rows
+      - name: Fetch the pull request (read as data only)
+        # Plain git, from this repository's refs/pull/<n>/head, without
+        # credentials. The same for branches of this repository and forks.
         run: |
-          cc -O3 -pthread -o base/ca_verify base/ca_verify.c
-          cc -O2 -o base/tools/constant_rows base/tools/constant_rows.c
+          git init -q pr
+          git -C pr fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "refs/pull/$PR/head"
+          git -C pr -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+
+      - name: Build ca_verify
+        run: cc -O3 -pthread -o base/ca_verify base/ca_verify.c
 
       - name: Self-test (table arrays re-hash to their MANIFEST entries)
         run: python3 base/tools/check_submission.py --selftest --table-dir base/table > /dev/null
@@ -70,18 +94,11 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > changed.txt
           : > comment.md
           # A submission may only add files under submissions/<slug>/. The
-          # table/ paths are allowed only on a branch of this repository,
-          # where the check's own commit of the rows lives on the branch
-          # (changed.txt is the pull request's diff against the base, so a
-          # fork that is merely behind main does not show table/ here); a
-          # fork cannot receive that commit, so a fork touching table/ is a
-          # change nobody checked. submissions/README.md and the example
-          # are documentation, not a submission.
-          if [ "$SAME_REPO" = "true" ]; then
-            bad=$(grep -v -E '^(submissions/[^/]+/|table/)' changed.txt || true)
-          else
-            bad=$(grep -v -E '^submissions/[^/]+/' changed.txt || true)
-          fi
+          # table rows are added after merge (table-page.yml), so a pull
+          # request that changes table/ or anything else is a change nobody
+          # checked. submissions/README.md and the example are
+          # documentation, not a submission.
+          bad=$(grep -v -E '^submissions/[^/]+/' changed.txt || true)
           bad=$(echo "$bad" | sed '/^$/d')
           if grep -q -E '^submissions/(README\.md|example/)' changed.txt; then
             bad="$bad"$'\n'"$(grep -E '^submissions/(README\.md|example/)' changed.txt)"
@@ -94,8 +111,33 @@ jobs:
           fi
           slugs=$(sed -n 's#^submissions/\([^/]*\)/.*#\1#p' changed.txt | grep -v '^example$' | sort -u |
                   while read -r s; do [ -d "pr/submissions/$s" ] && echo "$s"; done | tr '\n' ' ' | sed 's/ $//')
+          # The maintainer's edits to a submission already entered in the table (a path in its HOW.md,
+          # say) are not a new submission: checking it again would only report its arrays as duplicates.
+          if [ "$ASSOC" = "OWNER" ]; then
+            kept=""
+            for s in $slugs; do
+              if grep -qE "submission ${s//./\\.}([;,\"]|$)" base/table/ca_table.csv; then
+                echo "Already in the table, edited by the maintainer, not checked again: $s"
+              else
+                kept="$kept $s"
+              fi
+            done
+            slugs=$(echo $kept)
+          fi
           echo "Submissions: $slugs"
           echo "SLUGS=$slugs" >> "$GITHUB_ENV"
+          # Folder names starting smolen- are the maintainer's own: the site says he entered them.
+          # So are the folders he entered for others (submissions/ENTERED_BY_MAINTAINER.txt, base copy).
+          if [ "$ASSOC" != "OWNER" ]; then
+            reserved=$(sed 's/#.*//' base/submissions/ENTERED_BY_MAINTAINER.txt 2>/dev/null | tr -s ' \t' '\n' | sed '/^$/d')
+            for s in $slugs; do
+              case "$s" in smolen-*) hit=1 ;; *) echo "$reserved" | grep -qx -- "$s" && hit=1 ;; esac
+            done
+            if [ -n "$hit" ]; then
+              echo "**FAIL.** Folders starting with \`smolen-\`, and those in \`submissions/ENTERED_BY_MAINTAINER.txt\`, are the maintainer's; put your submission in a new folder named after yourself." >> comment.md
+              echo "OUTSIDE=1" >> "$GITHUB_ENV"
+            fi
+          fi
           if find pr/submissions -type l | grep -q .; then
             echo "**FAIL.** Symbolic links are not allowed under submissions/." >> comment.md
             echo "OUTSIDE=1" >> "$GITHUB_ENV"
@@ -103,61 +145,73 @@ jobs:
 
       - name: Check each submission
         run: |
-          cp -r base/table work-table
           stamp=$(git -C base rev-parse --short HEAD)
           start=$(date +%s)
           status=0
           [ -n "$OUTSIDE" ] && status=1
+          # The maintainer's own pull requests that change tools or documents and no submission
+          # directory are not submissions: nothing to check, so they do not fail here.
+          if [ -z "$SLUGS" ] && [ "$ASSOC" = "OWNER" ]; then
+            status=0
+            echo "Pull request by the maintainer that changes no submission directory: nothing to check." >> comment.md
+          fi
           [ -z "$SLUGS" ] && echo "No submission directories changed (submissions/example is not checked)." >> comment.md
           for slug in $SLUGS; do
             left=$(( TOTAL_BUDGET_MINUTES - ($(date +%s) - start) / 60 ))
             python3 base/tools/check_submission.py "pr/submissions/$slug" \
-              --table-dir work-table --ca-verify base/ca_verify --threads "$THREADS" \
+              --table-dir base/table --ca-verify base/ca_verify --threads "$THREADS" \
               --budget-minutes "$BUDGET_MINUTES" --total-budget-minutes "$left" \
               --screen-threshold "$SCREEN_THRESHOLD" --pr "$PR" --stamp-version "$stamp" \
-              --out "out/$slug" --apply || status=1
+              --out "out/$slug" || status=1
             cat "out/$slug/report.md" >> comment.md
           done
           echo "STATUS=$status" >> "$GITHUB_ENV"
 
-      - name: Put the table rows on the pull request
+      - name: Say what happens on merge
         if: env.STATUS == '0' && env.SLUGS != ''
         run: |
-          rm -rf pr/table && cp -r work-table pr/table
-          cd pr
-          git add -A table
-          if git diff --cached --quiet; then
-            echo "The pull request already contains exactly these table rows." >> ../comment.md
-          elif [ "$SAME_REPO" = "true" ]; then
-            git config user.name "ca-table-bot"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -q -m "Record submission $SLUGS in the table (verified by ca_verify)"
-            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
-            echo "The table rows and canonical arrays were committed to this branch as $(git rev-parse --short HEAD). Merging needs nothing else." >> ../comment.md
-          else
-            echo "FORK=1" >> "$GITHUB_ENV"
-            echo "This pull request comes from a fork, so the check cannot push to it. The rows and canonical arrays are attached to this workflow run as the artifact **table-rows-pr-$PR** ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). A maintainer merges with that artifact, or the submitter can resubmit from a branch of this repository." >> ../comment.md
+          has=""; up=""
+          for slug in $SLUGS; do
+            [ -f "pr/submissions/$slug/claims.csv" ] && has=1
+            [ -f "pr/submissions/$slug/constructions.csv" ] && has=1
+            [ -f "pr/submissions/$slug/upgrade.csv" ] && up=1
+          done
+          pend=""
+          for slug in $SLUGS; do
+            grep -q "builds_on waits for the maintainer" "out/$slug/report.md" 2>/dev/null && pend=1
+          done
+          if [ -n "$has" ] && [ -n "$pend" ]; then
+            { echo
+              echo "Every claim passed. Nothing else is needed from you: the maintainer puts the builds_on ids in claims.csv before merging, and after the merge the table workflow checks the submission again and adds its rows, with the credit given in the submission."; } >> comment.md
+          elif [ -n "$has" ]; then
+            { echo
+              echo "Every claim passed. When this pull request is merged, the table workflow on main checks the submission again against the table at that moment and adds its rows, with the credit given in the submission. Nothing else is needed from you."; } >> comment.md
+          fi
+          if [ -n "$up" ]; then
+            { echo
+              echo "When this pull request is merged, the certificate workflow on main runs the exact checks planned above, in shards, with the tools of main, and the table workflow adds a VERIFIED row beside each SCREENED row that passes. Nothing else is needed from you."; } >> comment.md
           fi
 
-      - name: Upload the rows (pull requests from forks)
-        if: env.FORK == '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: table-rows-pr-${{ github.event.pull_request.number }}
-          path: |
-            out/
-            work-table/
-
-      - name: Comment on the pull request
+      - name: Save the report for verify-report.yml
         if: always()
         run: |
+          mkdir -p report
           [ -s comment.md ] || echo "The check stopped before producing a report; see $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > comment.md
           if [ "$(wc -c < comment.md)" -gt 60000 ]; then
-            head -c 60000 comment.md > c.md
-            printf '\n\n(report truncated; the full report is in the run log)\n' >> c.md
-            mv c.md comment.md
+            head -c 60000 comment.md > report/comment.md
+            printf '\n\n(report truncated; the full report is in the run log)\n' >> report/comment.md
+          else
+            cp comment.md report/comment.md
           fi
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          printf '%s\n' "$PR" > report/pr.txt
+          printf '%s\n' "$HEAD_SHA" > report/head_sha.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: submission-report
+          path: report/
+          retention-days: 7
 
       - name: Fail unless every claim passed
         run: '[ "$STATUS" = "0" ]'

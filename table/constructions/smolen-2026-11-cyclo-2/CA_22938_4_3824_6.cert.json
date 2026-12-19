@@ -1,0 +1,14 @@
+{
+ "format": "construction-cert-1",
+ "construction": "cyclo-1",
+ "t": 4,
+ "v": 6,
+ "p": 3823,
+ "g": 3,
+ "form": "shifted",
+ "expected": {
+  "N": 22938,
+  "k": 3824,
+  "array_sha256": "514f1ba57b04e815d52b22a0d38e55a77eb88e85f96dffa2388f878c5564bcab"
+ }
+}

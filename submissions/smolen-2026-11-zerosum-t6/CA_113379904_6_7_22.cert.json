@@ -1,0 +1,11 @@
+{
+ "format": "construction-cert-1",
+ "construction": "zerosum-1",
+ "t": 6,
+ "v": 22,
+ "expected": {
+  "N": 113379904,
+  "k": 7,
+  "array_sha256": "e731a59ac91c5c17122028b764add7b78597729d9a5d5c91351e1d83ed90cafb"
+ }
+}

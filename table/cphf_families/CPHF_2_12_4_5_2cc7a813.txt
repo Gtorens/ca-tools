@@ -1,0 +1,3 @@
+# CPHF(2; 12, 4, 5) read back from the stored array 2cc7a813c50ac5ad (tools/cphf/readback.py, 2026-12-03)
+488 358 431 453 445 446 351 260 331 482 365 429
+495 501 355 408 375 473 416 410 491 336 399 263
