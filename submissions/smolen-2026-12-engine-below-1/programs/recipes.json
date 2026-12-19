@@ -1,0 +1,156 @@
+{
+ "CA_7607_3_34_15.txt": {
+  "kind": "law",
+  "law": "ck",
+  "params": {},
+  "N": 7607,
+  "k": 34,
+  "t": 3,
+  "v": 15,
+  "ing": [
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_4079_3_17_15.txt",
+    "N": 4079,
+    "k": 17,
+    "t": 3,
+    "v": 15,
+    "text": "table array CA_4079_3_17_15.txt (C++17 ./direct 3-17-15 with seed 3 and 17 removed rows)"
+   },
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_252_2_17_15.txt",
+    "N": 252,
+    "k": 17,
+    "t": 2,
+    "v": 15,
+    "text": "table array CA_252_2_17_15.txt (programs/marathon_t2.c in this submission folder (postop, seed=643162571); exact check wit)"
+   }
+  ]
+ },
+ "CA_7653_3_36_15.txt": {
+  "kind": "law",
+  "law": "ck",
+  "params": {},
+  "N": 7653,
+  "k": 36,
+  "t": 3,
+  "v": 15,
+  "ing": [
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_4083_3_18_15.txt",
+    "N": 4083,
+    "k": 18,
+    "t": 3,
+    "v": 15,
+    "text": "table array CA_4083_3_18_15.txt (Christopher Smolen, table/arrays/CA_4096_3_18_16.txt.)"
+   },
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_255_2_18_15.txt",
+    "N": 255,
+    "k": 18,
+    "t": 2,
+    "v": 15,
+    "text": "table array CA_255_2_18_15.txt (CAs 0.24.4 construction projBoseCA (CAs:::labelToCode(\"projBoseCA\", 2, 18, 15)). Built in )"
+   }
+  ]
+ },
+ "CA_353_2_2548_10.txt": {
+  "kind": "law",
+  "law": "ctj",
+  "params": {
+   "s": 1,
+   "r": 2
+  },
+  "N": 353,
+  "k": 2548,
+  "t": 2,
+  "v": 10,
+  "ing": [
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_136_2_15_10.txt",
+    "N": 136,
+    "k": 15,
+    "t": 2,
+    "v": 10,
+    "text": "table array CA_136_2_15_10.txt (Built in ca-tools 2026-11-12 by programs/build.R with CAs 0.24.4: CAs:::labelToCode(\"CS_MS)"
+   },
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_220_2_170_10.txt",
+    "N": 220,
+    "k": 170,
+    "t": 2,
+    "v": 10,
+    "text": "table array CA_220_2_170_10.txt (array file in this folder; row deletion with tabu repair from the table's CA(225; 2, 170, )"
+   }
+  ]
+ },
+ "CA_1515_2_1176_23.txt": {
+  "kind": "law",
+  "law": "ctj",
+  "params": {
+   "s": 1,
+   "r": 9
+  },
+  "N": 1515,
+  "k": 1176,
+  "t": 2,
+  "v": 23,
+  "ing": [
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_529_2_24_23.txt",
+    "N": 529,
+    "k": 24,
+    "t": 2,
+    "v": 23,
+    "text": "table array CA_529_2_24_23.txt (CAs 0.24.4 construction fuseBushtCA (CAs:::labelToCode(\"fuseBushtCA\", 2, 24, 23)). Built i)"
+   },
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_996_2_49_23.txt",
+    "N": 996,
+    "k": 49,
+    "t": 2,
+    "v": 23,
+    "text": "table array CA_996_2_49_23.txt (Column extension (k=48 -> 49) from CA(989; 2, 48, 23) and iterative row-deletion cascade w)"
+   }
+  ]
+ },
+ "CA_507_2_4066_12.txt": {
+  "kind": "law",
+  "law": "ctj",
+  "params": {
+   "s": 1,
+   "r": 3
+  },
+  "N": 507,
+  "k": 4066,
+  "t": 2,
+  "v": 12,
+  "ing": [
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_199_2_18_12.txt",
+    "N": 199,
+    "k": 18,
+    "t": 2,
+    "v": 12,
+    "text": "table array CA_199_2_18_12.txt (Built in ca-tools 2026-11-12 by programs/build.R: CA by the cover starter of Meagher and S)"
+   },
+   {
+    "kind": "file",
+    "src": "table/arrays/CA_312_2_226_12.txt",
+    "N": 312,
+    "k": 226,
+    "t": 2,
+    "v": 12,
+    "text": "table array CA_312_2_226_12.txt (array file in this folder; row deletion with tabu repair from the table's CA(319; 2, 226, )"
+   }
+  ]
+ }
+}

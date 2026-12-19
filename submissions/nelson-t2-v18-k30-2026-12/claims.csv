@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,18,30,511,CA_511_2_30_18.txt,"Python 3.13, python rebuild.py using the exact starter in HOW.md","Cyclic cover starter with one fixed point, simulated annealing, one constant row",starter-lcdst2012,Christopher Nelson,Improves k = 30

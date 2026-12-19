@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+7,2,32,934,CA_934_7_32_2.txt,programs/rebuild_inverse_trace.py and programs/recipe.json in this folder rebuild the array exactly (SHA-256 24719b5e965656073866a3fdda31d895e794edd67a9d0a372c78110630d641b4),Columns labelled by GF(32); 25 translation orbits of inverse-trace rows x -> Tr(a/x) (800 rows) and 33 shorter translation orbits (134 rows),invtrace-t2026,Yiming Tao (陶奕名),submitted by email to contact@coveringarraytools.org on 2026-12-06

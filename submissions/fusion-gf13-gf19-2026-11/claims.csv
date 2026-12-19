@@ -1,0 +1,3 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+3,18,20,6845,CA_6845_3_20_18.txt,Standalone Python 3 reconstruction recipe and packed completion certificate in HOW.md,Order-1 scalar orbit deletion with SAT symbol fusion of a Bush orthogonal array,oa-bush1952;fuse-ckrs2010;sat-hpss2006;postop-nck2013,Tianqi Tang,AI-assisted construction; improves the public 6855-row witness from PR #109
+4,12,14,28423,CA_28423_4_14_12.txt,Standalone Python 3 reconstruction recipe and packed completion certificate in HOW.md,Order-1 scalar orbit deletion with SAT symbol fusion of a Bush orthogonal array,oa-bush1952;fuse-ckrs2010;sat-hpss2006;postop-nck2013,Tianqi Tang,AI-assisted construction; improves the public 28476-row witness from PR #110

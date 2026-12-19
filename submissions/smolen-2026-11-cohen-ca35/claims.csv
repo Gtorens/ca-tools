@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,5,9,35,CA_35_2_9_5.txt,"Built in ca-tools 2026-11-28 with CAs 0.25.2: CohenSA$ca35.5.9, as stored (R: write.table(as.matrix(CAs::CohenSA$ca35.5.9))). The array is published data of its author (Cohen, simulated annealing, given to the CAs package by personal communication); this row makes it available and checked. Exact check with ca_verify.",simulated annealing (Cohen),sa-cgmc2003,Myra B. Cohen,size equals the cited best known value

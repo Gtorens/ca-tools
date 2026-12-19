@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+6,3,8,1107,CA_1107_6_8_3.txt,table/arrays/CA_1215_6_9_3.txt by Craig Vander Galien (PR #172). Run the Python block in HOW.md from the repository root.,"Delete zero-based column 8 of Craig Vander Galien’s CA_1215_6_9_3.txt (PR #172), deduplicate the 1,215 projections to 1,161 rows, then remove 54 redundant rows.",group-ms2005;postop-nck2013,Craig Vander Galien,https://github.com/chrispbsmolen/ca-tools/pull/172

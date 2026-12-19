@@ -1,0 +1,100 @@
+# New method review (submissions/README.md, rule 8).
+#
+# A claim whose builds_on says `new` claims a method of the submitter's own that no published work gives.
+# The array check cannot judge that, so this check fails on every pull request with such a claim until the
+# maintainer adds the label `method-confirmed`. The report (tools/method_review.py) lists, for each `new`
+# claim, what suggests a known method, so the submitter can change builds_on at once; a pull request
+# without `new` passes. The maintainer's own pull requests are exempt: he is the reviewer.
+#
+# Read-only, like verify-submission.yml: the tool and the table come from the base branch as it is when
+# the run starts, and the pull request is fetched with plain git and only read as data. The report goes to the job summary and the log.
+# A pull request runs its own copy of this file, so like verify-submission.yml its verdict is not trusted on
+# its own: a pull request that changes anything outside submissions/<slug>/ already fails there.
+#
+# The label counts only on the event that adds it. Any later run (a push, a reopen, another label) waits
+# again until the maintainer removes and adds the label, so a claim changed after review is reviewed again.
+
+name: New method review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths: ["submissions/**"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: method-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PR: ${{ github.event.pull_request.number }}
+  ASSOC: ${{ github.event.pull_request.author_association }}
+  CONFIRMED: ${{ github.event.action == 'labeled' && github.event.label.name == 'method-confirmed' }}
+  GH_TOKEN: ${{ github.token }}
+  EVENT_ACTION: ${{ github.event.action }}
+  HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'method-confirmed') }}
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pull request by the maintainer
+        if: env.ASSOC == 'OWNER'
+        run: |
+          echo "Pull request by the maintainer, who reviews his own methods: exempt." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the tools and table (current tip of the base branch)
+        if: env.ASSOC != 'OWNER'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: base
+          persist-credentials: false
+          # only what the check reads: the repository is 6.6 GB
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/*.py
+            /table/*.csv
+            /submissions/*.txt
+
+      - name: Fetch the pull request (read as data only)
+        if: env.ASSOC != 'OWNER'
+        run: |
+          # only the claims and the descriptions, not the arrays
+          git init -q pr
+          git -C pr remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git -C pr sparse-checkout set --no-cone '/submissions/*/*.csv' '/submissions/*/*.md'
+          git -C pr fetch -q --depth=1 --filter=blob:none origin "refs/pull/$PR/head"
+          git -C pr -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+
+      - name: Review the claims that say `new`
+        if: env.ASSOC != 'OWNER'
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > changed.txt
+          dirs=$(sed -n 's#^submissions/\([^/]*\)/.*#\1#p' changed.txt | grep -v '^example$' | sort -u |
+                 while read -r s; do if [ -d "pr/submissions/$s" ] && [ ! -L "pr/submissions/$s" ]; then echo "pr/submissions/$s"; fi; done)
+          if [ -z "$dirs" ]; then
+            echo "No submission directories changed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          set +e
+          python3 base/tools/method_review.py $dirs --table-dir base/table > report.md
+          status=$?
+          set -e
+          cat report.md | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" = 2 ]; then exit 1; fi
+          if [ "$status" = 1 ]; then
+            if [ "$CONFIRMED" = "true" ]; then
+              echo "The maintainer has confirmed the new method claims (label method-confirmed)." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$EVENT_ACTION" != "opened" ] && [ "$HAS_LABEL" = "true" ]; then
+              echo "A confirmation counts only on the run its label starts: to confirm again, the maintainer removes the label method-confirmed and adds it back." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "Waiting for the maintainer to review the new method claims." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

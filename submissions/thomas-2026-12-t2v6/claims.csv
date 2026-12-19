@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,6,22,62,CA_62_2_22_6.txt,"engine.cpp weighted focused tabu repair, seed 788929513202111181, 800000 moves, from start.txt (see HOW.md)","Batzorig's CA(62; 2, 21, 6) with one column appended, focused tabu search and weighted local repair",tabu-n2004,"Ryan Thomas",submitted by email

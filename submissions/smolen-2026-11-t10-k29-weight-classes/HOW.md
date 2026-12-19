@@ -1,0 +1,4 @@
+Construction: the weight-class array of Eq. 1 of Torres-Jimenez, Izquierdo-Marquez, Gonzalez-Gomez and Avila-George 2015 (MICAI, LNAI 9413) at t = 10, k = 29: all binary vectors of length 29 whose weight is (k - t + 1) j + (floor(t/2) mod (k - t + 1)) for some j >= 0, that is weight 5 or 25; C(29,5) + C(29,25) = 142,506 rows.
+Built from: nothing
+Program: tools/construction_cert.py of this repository, kind weightclass-1 (tools/CONSTRUCTION_CERT.md). The array is not stored in this folder; the certificate rebuilds it (`python3 tools/construction_cert.py submissions/smolen-2026-11-t10-k29-weight-classes/CA_142506_10_29_2.cert.json --write CA.txt`). Strength 10 is proved by the symmetry of the array under column permutations: a 10-tuple with a ones is covered when some weight w in {5, 25} has a <= w <= a + 19, which holds for every a = 0..10.
+AI tools used: yes

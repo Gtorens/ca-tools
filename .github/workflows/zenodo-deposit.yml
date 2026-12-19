@@ -1,0 +1,170 @@
+# A pull request's array files above 1 MiB go to a Zenodo record, and its claims name them there
+# (tools/zenodo_deposit.py). It starts each time a check of a pull request finishes and when the maintainer puts the
+# label "deposit" on it, and goes ahead only when that label is on the pull request, the status "array size" is
+# pending (it brings such files), every check of its head is green, and the pull request has no record yet.
+# By hand (Run workflow): mode selftest checks the token on a draft that is deleted and publishes nothing; mode plan
+# lists what would go for a pull request; mode deposit runs it for one pull request; record finishes a run that
+# stopped after publishing.
+# It runs from main and reads the pull request as data: nothing of the pull request is run.
+# Needs the repository secret ZENODO_TOKEN (a Zenodo token with deposit:write and deposit:actions). The variable
+# ZENODO_URL is set only for a test repository (https://sandbox.zenodo.org); otherwise it is zenodo.org.
+name: Zenodo deposit
+on:
+  pull_request_target:
+    types: [labeled]      # the maintainer's label "deposit"; the job runs from main and reads the pull request as data
+  workflow_run:
+    workflows: ["Verify submission", "Tests", "Consistency", "Contact details", "New method review"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "selftest checks the token (nothing published); plan lists the files; deposit makes the record"
+        type: choice
+        options: [selftest, plan, deposit]
+        default: selftest
+      pr:
+        description: "number of the pull request (plan and deposit)"
+        required: false
+        default: ""
+      record:
+        description: "only to finish a run that stopped after publishing: the record it published"
+        required: false
+        default: ""
+permissions:
+  contents: write         # the branch deposit/pr-N
+  pull-requests: write    # the comment on the pull request
+  checks: read            # every check of the pull request is green before anything is published
+concurrency:
+  group: zenodo-deposit-${{ inputs.pr || github.event.pull_request.head.sha || github.event.workflow_run.head_sha || 'selftest' }}
+  cancel-in-progress: false
+jobs:
+  selftest:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'selftest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # the tool imports external_array, which reads table/ca_table.py; the arrays are not needed
+          sparse-checkout: |
+            tools
+            table/ca_table.py
+          sparse-checkout-cone-mode: false
+      - name: Token and API on a draft that is deleted (nothing published)
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_URL: ${{ vars.ZENODO_URL }}
+        run: python3 tools/zenodo_deposit.py selftest --base "${ZENODO_URL:-https://zenodo.org}"
+
+  deposit:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.mode != 'selftest') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'deposit')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ github.event_name != 'workflow_dispatch' && 'deposit' || inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: tools
+          path: lockcheck
+      - name: Which pull request, whether it brings files above 1 MiB, and whether it has a record yet
+        id: which
+        env:
+          PR_IN: ${{ inputs.pr }}
+          SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+          PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+          PR_LABELED: ${{ github.event.pull_request.number }}
+        run: |
+          go() { echo "go=$1" >> "$GITHUB_OUTPUT"; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            case "$PR_IN" in ''|*[!0-9]*) echo "::error::pr must be a number"; exit 1;; esac
+            pr=$PR_IN
+          else
+            pr=$PR_LABELED
+            [ -n "$pr" ] || pr=$(printf '%s' "$PRS" | python3 -c 'import json,sys; p=json.load(sys.stdin) or []; print(p[0]["number"] if p else "")')
+            if [ -z "$pr" ]; then  # a pull request from a fork is not listed in the event
+              pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+                     --jq ".[] | select(.head.sha == \"$SHA\") | .number" | head -1)
+            fi
+            [ -n "$pr" ] || { echo "no open pull request has head $SHA"; go no; exit 0; }
+            # the rule of the status "array size", worked out here, so it does not matter which check finishes last
+            v=$(python3 lockcheck/tools/array_lock.py --repo "$GITHUB_REPOSITORY" --sha "$SHA" --dry-run | head -1)
+            case "$v" in pending:*) ;; *) echo "#$pr: $v"; go no; exit 0;; esac
+          fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/deposit/pr-$pr" >/dev/null; then
+            echo "#$pr has its record already (branch deposit/pr-$pr)"; go no; exit 0
+          fi
+          go yes
+      - uses: actions/checkout@v4
+        if: steps.which.outputs.go == 'yes'
+        with:
+          ref: main
+          path: repo
+          fetch-depth: 0
+          filter: blob:none
+      - name: The pull request, if every check of it is green
+        working-directory: repo
+        id: pr
+        if: steps.which.outputs.go == 'yes'
+        env:
+          PR: ${{ steps.which.outputs.pr }}
+        run: |
+          need=""; [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || need=--need-label
+          if ! head=$(python3 tools/zenodo_deposit.py gate --repo "$GITHUB_REPOSITORY" --pr "$PR" $need); then
+            if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+              echo "not yet: the label or a check is missing; the label or the next check starts this again"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            exit 1
+          fi
+          git fetch -q origin "refs/pull/$PR/head"
+          [ "$(git rev-parse FETCH_HEAD)" = "$head" ] || { echo "::error::the pull request moved; run again"; exit 1; }
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "author=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json author -q .author.login)" >> "$GITHUB_OUTPUT"
+      - name: Which files go (changes nothing)
+        working-directory: repo
+        if: steps.pr.outputs.go == 'yes'
+        run: python3 tools/zenodo_deposit.py plan --head "${{ steps.pr.outputs.head }}" --main origin/main --out "$RUNNER_TEMP/deposit"
+      - uses: actions/upload-artifact@v4
+        if: steps.pr.outputs.go == 'yes'
+        with:
+          name: deposit-pr-${{ steps.which.outputs.pr }}
+          path: ${{ runner.temp }}/deposit
+          retention-days: 30
+      - name: The record (published, then every array downloaded again and its hash compared)
+        working-directory: repo
+        if: steps.pr.outputs.go == 'yes' && env.MODE == 'deposit'
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_URL: ${{ vars.ZENODO_URL }}
+          RECORD: ${{ inputs.record }}
+          PR: ${{ steps.which.outputs.pr }}
+        run: |
+          case "$RECORD" in ''|*[!0-9]*) [ -z "$RECORD" ] || { echo "::error::record must be a number"; exit 1; };; esac
+          python3 tools/zenodo_deposit.py upload --out "$RUNNER_TEMP/deposit" --pr "$PR" --repo "$GITHUB_REPOSITORY" \
+            --base "${ZENODO_URL:-https://zenodo.org}" ${RECORD:+--record "$RECORD"} || {
+            if [ -f "$RUNNER_TEMP/deposit/record.json" ]; then
+              rec=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["record"])' "$RUNNER_TEMP/deposit/record.json")
+              echo "::error::record $rec is published but did not check; look at it, then run again with record $rec"
+            fi
+            exit 1; }
+      - name: The branch deposit/pr-N and the comment
+        working-directory: repo
+        if: steps.pr.outputs.go == 'yes' && env.MODE == 'deposit'
+        env:
+          PR: ${{ steps.which.outputs.pr }}
+        run: |
+          git config user.name "Christopher P. B. Smolen"
+          git config user.email "chrispbsmolen@gmail.com"
+          c=$(python3 tools/zenodo_deposit.py branch --out "$RUNNER_TEMP/deposit" --pr "$PR" --repo "$GITHUB_REPOSITORY" \
+                --branch "deposit/pr-$PR" --author "${{ steps.pr.outputs.author }}")
+          git push -q origin "$c:refs/heads/deposit/pr-$PR"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/deposit/comment.md"

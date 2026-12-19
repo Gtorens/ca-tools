@@ -1,0 +1,54 @@
+recipe_log.txt: two complete runs of programs/recipe.sh, 2026-12-01T17:46:34Z, Linux x86_64, Python 3.13.18, ortools 9.15.6755, python-sat 1.9.dev25, numpy 2.5.3
+sha256 programs/gcover.py a956cf85d99bce9335c9fe9b0fab6ac55343a39fba37f40df5b8a49fb4d6f7a0
+sha256 programs/geager.py b749d3fbbcf26778619b21462f6ed06e0a8d8301168e03a44235ccb0f1572c8a
+sha256 programs/recipe_k16_sat.py 592e49e4a5ff83c7df2c3b2eadf0f1602142596dd43e352970ea45079f60e850
+sha256 programs/recipe_k17.py f19dddd04e31a33db3b2e9459caa6ea2565d20664402ddf5ce688702a0e9b010
+sha256 programs/recipe_k18_sat.py 2925ff6c2a780878c62ce03ab58713d6bff4349c98b5c94ceb11acea059f760c
+sha256 programs/recipe.sh b9aeb8edfaaab4039db6d52a886ae31bc2910f18d700bb88346e8a2562841545
+sha256 programs/shape_S5.txt 4f697a80eb8e4a320d0fd2e3ae1f76dbfe022564616ea2a68054fb6687769ffc
+sha256 programs/shape_k18.txt 10df582397ca42ab9b6c91b69fe3345fa717c5d4b38f95aebd3ba035003f66d9
+== run 1
+  k=17 t=6 |G|=136 orbits 1040, kept (size<=68) 140 with 8672 words, t-set classes 98 (0.2s)
+  events 6272, literals 464096; solving (tlim 3600s, workers 1, interleave False, seed 1)
+  RESULT OPTIMAL N=222 lower bound 222, orbits 5, sizes [1, 17, 68, 68, 68] (22.7s)
+  STATUS OPTIMAL 222 222
+  G order 80, column orbits 1, const rows 1, words 8, rows N=179, bits 38, t-set classes 113
+  aux 504763 clauses 7119
+  RESULT SAT N=179 time 2.9 s
+  wrote rebuilt/CA_179_6_16_2.txt (179 rows)
+  STATUS SAT 179
+  G order 136, column orbits 2, const rows 0, words 7, rows N=255, bits 44, t-set classes 148
+  aux 52200 clauses 9472
+  RESULT SAT N=255 time 3.2 s
+  wrote rebuilt/CA_255_6_18_2.txt (255 rows)
+  STATUS SAT 255
+  IDENTICAL CA_179_6_16_2.txt
+  IDENTICAL CA_222_6_17_2.txt
+  IDENTICAL CA_255_6_18_2.txt
+  sha256 rebuilt/CA_179_6_16_2.txt 083ad8ce96bfddf16de27c289044a35e4c71f9a7e5edfb911c9b094832c24fc3
+  sha256 rebuilt/CA_222_6_17_2.txt e3fa87ae5670e4ccada66e7fe94f43e534a51837834fc4526129844cb31a400e
+  sha256 rebuilt/CA_255_6_18_2.txt b2bf9b5156956666bd2c8a2a5edd3aca39d74791c4f50f77497153adc9bc7c69
+== run 2
+  k=17 t=6 |G|=136 orbits 1040, kept (size<=68) 140 with 8672 words, t-set classes 98 (0.2s)
+  events 6272, literals 464096; solving (tlim 3600s, workers 1, interleave False, seed 1)
+  RESULT OPTIMAL N=222 lower bound 222, orbits 5, sizes [1, 17, 68, 68, 68] (23.9s)
+  STATUS OPTIMAL 222 222
+  G order 80, column orbits 1, const rows 1, words 8, rows N=179, bits 38, t-set classes 113
+  aux 504763 clauses 7119
+  RESULT SAT N=179 time 2.8 s
+  wrote rebuilt/CA_179_6_16_2.txt (179 rows)
+  STATUS SAT 179
+  G order 136, column orbits 2, const rows 0, words 7, rows N=255, bits 44, t-set classes 148
+  aux 52200 clauses 9472
+  RESULT SAT N=255 time 3.1 s
+  wrote rebuilt/CA_255_6_18_2.txt (255 rows)
+  STATUS SAT 255
+  IDENTICAL CA_179_6_16_2.txt
+  IDENTICAL CA_222_6_17_2.txt
+  IDENTICAL CA_255_6_18_2.txt
+  sha256 rebuilt/CA_179_6_16_2.txt 083ad8ce96bfddf16de27c289044a35e4c71f9a7e5edfb911c9b094832c24fc3
+  sha256 rebuilt/CA_222_6_17_2.txt e3fa87ae5670e4ccada66e7fe94f43e534a51837834fc4526129844cb31a400e
+  sha256 rebuilt/CA_255_6_18_2.txt b2bf9b5156956666bd2c8a2a5edd3aca39d74791c4f50f77497153adc9bc7c69
+sha256 CA_179_6_16_2.txt (submitted) 083ad8ce96bfddf16de27c289044a35e4c71f9a7e5edfb911c9b094832c24fc3
+sha256 CA_222_6_17_2.txt (submitted) e3fa87ae5670e4ccada66e7fe94f43e534a51837834fc4526129844cb31a400e
+sha256 CA_255_6_18_2.txt (submitted) b2bf9b5156956666bd2c8a2a5edd3aca39d74791c4f50f77497153adc9bc7c69

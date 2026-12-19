@@ -1,4 +1,4 @@
-# On every pull request and on pushes to branches other than main: check
+# On every pull request: check
 # that the table, the MANIFEST, the array files and the documents agree,
 # and that every array file re-hashes to its MANIFEST entry. The generated
 # counts in table/README.md are refreshed after merge, so they are not
@@ -8,8 +8,6 @@ name: Consistency
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
 
 permissions:
   contents: read
@@ -19,7 +17,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Consistency
-        run: python3 tools/consistency.py --check --pr
+        with:
+          fetch-depth: 0
+      - name: Bring in the current base branch (pull requests)
+        # GitHub's prepared merge of a pull request (refs/pull/<n>/merge) can be built on an
+        # old tip of the base branch, and reruns and reopening keep it. Merge the base branch
+        # as it is now, so the checks run the current tools on what the merge would give today.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch -q origin "$BASE_REF"
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/base_tip"
+          if ! git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit FETCH_HEAD; then
+            echo "The pull request does not merge cleanly with the current $BASE_REF." >&2
+            exit 1
+          fi
+          echo "base branch $BASE_REF at $(cat "$RUNNER_TEMP/base_tip")"
+      - name: Consistency (and append-only against the target branch)
+        # a pull request: compare with the current tip of the base branch, which the step above
+        # merged in, so the comparison holds exactly the pull request's own changes; a branch
+        # push: compare with where it left main
+        run: |
+          if [ -f "$RUNNER_TEMP/base_tip" ]; then
+            base=$(cat "$RUNNER_TEMP/base_tip")
+          else
+            base=$(git merge-base HEAD origin/main)
+          fi
+          echo "comparing with $base"
+          python3 tools/consistency.py --check --pr --base "$base"
       - name: Self-test
         run: python3 tools/check_submission.py --selftest --table-dir table > /dev/null
+      - name: Frame tests
+        run: python3 tools/tests_frame/test_build_frame.py > /dev/null

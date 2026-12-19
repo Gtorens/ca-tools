@@ -17,16 +17,55 @@ import datetime
 import html
 import os
 import re
+import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "table"))
+from ca_table import counted, check_method, identity  # noqa: E402  (the one definition of the counted rows)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import credit_text  # noqa: E402  (the one reader of a row's credit)
 REPO_URL = "https://github.com/chrispbsmolen/ca-tools"
 RAW_CSV = "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/table/ca_table.csv"
 
+PAGE_URL = "https://coveringarraytools.org/"
+DOI_ALL = "10.5281/zenodo.24168008"
+PAGE_TITLE = "Covering Array Tables: best known covering arrays, by Christopher Smolen"
+PAGE_DESC = ("Best known covering array sizes for strengths 2 to 6, and for binary arrays at strengths 7 to 10, "
+             "continuing Charles Colbourn's tables from November 2024, with checked arrays to download and a way "
+             "to submit new ones.")
+
+
+def dataset_jsonld(date, nrows, narrays):
+    import json
+    d = {
+        "@context": "https://schema.org",
+        "@type": "Dataset",
+        "name": "Covering Array Table: best known covering arrays CA(N; t, k, v)",
+        "alternateName": ["covering array tables", "ca-tools table"],
+        "description": PAGE_DESC + " %d entries and %d arrays on file. Data compiled here is CC BY 4.0; data from other sources keeps its own terms, and each row names its source." % (nrows, narrays),
+        "url": PAGE_URL,
+        "sameAs": REPO_URL,
+        "identifier": "https://doi.org/" + DOI_ALL,
+        "keywords": ["covering arrays", "covering array tables", "best known covering arrays",
+                     "covering array number", "CAN(t,k,v)", "combinatorial testing",
+                     "combinatorial interaction testing", "combinatorial design"],
+        "creator": {"@type": "Person", "name": "Christopher Smolen",
+                    "url": "https://github.com/chrispbsmolen",
+                    "sameAs": ["https://orcid.org/0009-0002-9537-7961", "https://github.com/chrispbsmolen"]},
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "usageInfo": "https://github.com/chrispbsmolen/ca-tools/blob/main/LICENSE-DATA",
+        "isAccessibleForFree": True,
+        "dateModified": date[:10],
+        "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": RAW_CSV}],
+    }
+    return json.dumps(d, ensure_ascii=False).replace("</", "<\\/")
+
+
 CSS = """
 :root { color-scheme: light dark; --fg:#1d1d1f; --bg:#fdfdfc; --mute:#5f6368;
-  --line:#dcdcd8; --ver:#0b6e3a; --scr:#8a5a00; --dis:#a8321e; --soft:#f2f2ee; }
+  --line:#dcdcd8; --ver:#0b6e3a; --scr:#8a5a00; --dis:#a8321e; --soft:#f2f2ee; --opt:#1f5fa8; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e8e8e3; --bg:#18181a;
-  --mute:#a0a0a0; --line:#3a3a3d; --ver:#5fd08f; --scr:#e0b050; --dis:#f08a74; --soft:#232326; } }
+  --mute:#a0a0a0; --line:#3a3a3d; --ver:#5fd08f; --scr:#e0b050; --dis:#f08a74; --soft:#232326; --opt:#7fb0ef; } }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg);
   font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -50,6 +89,9 @@ summary { cursor:pointer; }
 .stamp { color:var(--mute); font-size:.8rem; display:block; }
 .subhead { font-size:.9rem; margin:.4rem 0; overflow-wrap:anywhere; }
 .lbl { color:var(--mute); font-size:.8rem; margin-right:.3rem; }
+.bo { display:block; color:var(--mute); font-size:.8rem; }
+.corr { display:block; font-size:.8rem; }
+.opt { color:var(--opt); }
 details.sub > summary { padding:.15rem 0; }
 a { color: inherit; }
 @media (max-width: 480px) { body { font-size:15px; } table { font-size:.82rem; } th, td { padding:.25rem .2rem; } }
@@ -61,7 +103,12 @@ def load(table_dir):
         rows = list(csv.DictReader(f))
     with open(os.path.join(table_dir, "MANIFEST.csv"), newline="", encoding="utf-8") as f:
         manifest = list(csv.DictReader(f))
+    import correct_credit
+    corrected = {}
+    for e in correct_credit.read_log(table_dir):
+        corrected.setdefault(e["row_key"], []).append(e["date"])
     for r in rows:
+        r["_corrected"] = sorted(set(corrected.get(correct_credit.row_key(r), [])))
         r["t"], r["v"], r["k"] = int(r["t"]), int(r["v"]), int(r["k"])
         r["N"] = int(float(r["N"]))
     return rows, manifest
@@ -69,19 +116,9 @@ def load(table_dir):
 
 def credit_of(r):
     """The text after "credit: " up to the first semicolon outside parentheses
-    (a semicolon inside, as in CA(15; 3, 12, 2), belongs to the credit)."""
-    notes = r.get("notes") or ""
-    i = notes.find("credit: ")
-    if i < 0:
-        return ""
-    s = notes[i + len("credit: "):]
-    depth = 0
-    for j, ch in enumerate(s):
-        if ch == ";" and depth == 0:
-            return s[:j].strip()
-        depth = max(0, depth + (ch == "(") - (ch == ")"))
-    # unbalanced parentheses: fall back to the first semicolon
-    return (s.split(";", 1)[0] if depth > 0 else s).strip()
+    (a semicolon inside, as in CA(15; 3, 12, 2), belongs to the credit); the one
+    reader is tools/credit_text.py."""
+    return credit_text.credit(r.get("notes"))
 
 
 CR = {}
@@ -94,19 +131,49 @@ def constant_rows_of(r):
 
 SHA2FILE = {}
 SHA2CERT = {}
+CERT_KEPT = {}   # family file -> its deposit URL, for families kept on Zenodo (table/certificates/EXTERNAL_FAMILIES.csv)
+
+
+def cert_href(name):
+    return CERT_KEPT.get(name) or CERT_URL + name
+SHA2EXT = {}      # table/EXTERNAL.csv: arrays kept in a public deposit
+DERIVED_COUNT = [0]   # lines of table/derived.csv
+DERIVED = {}          # (t, v) -> lines of table/derived.csv, shown under the rungs of that pair
+DERIVED_LAWS = {"fuse": "fusing symbols", "derive": "deriving a strength", "add1": "adding one column",
+                "comp": "composition", "CK": "Chateauneuf-Kreher doubling", "CMTW34": "CMTW 2006, Theorem 3.4",
+                "kRoux": "k-ary Roux", "PCT": "Power CT", "DP2": "direct product", "OD": "ordered design",
+                "SM": "Shokri and Moura"}
 CERT_URL = "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/table/certificates/"
 LOG_URL = REPO_URL + "/blob/main/table/VERIFICATION_LOG.md"
 ARRAY_URL = "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/table/arrays/"
 
 
+def row_key(r):
+    """What identifies a row's array on this page: its array_sha256, or, for a certificate row whose
+    array is not hashed (more than 10^12 entries), "family:" and its family_sha256
+    (table/ca_table.py identity())."""
+    kind, ident = identity(r)
+    return "family:" + ident if kind == "family" else ident
+
+
+def identity_html(r):
+    """sha256 abcdef123456, or identity: family abcdef123456 (array not hashed)"""
+    kind, ident = identity(r)
+    if kind == "family":
+        return "identity: family %s (array not hashed)" % html.escape(ident[:12])
+    return "sha256 %s" % html.escape(ident[:12])
+
+
 def stamp_html(r):
     """The verification stamp with links: the verifier it names (caverify by
     version, on CRAN; ca_verify by the commit of its source), the stored array
-    if there is one, and the verification log."""
+    if there is one, and the verification notes (table/VERIFICATION_LOG.md, a narrative of how
+    the checks were run, not a record per row: the stamp is the record of the row)."""
     st = r.get("verify_stamp") or ""
     m = re.match(r"^(caverify) (\S+)(.*)$", st)
     m2 = re.match(r"^(ca_verify) ([0-9a-f]{7,40})(.*)$", st)
-    m3 = re.match(r"^(repcheck|repcheck_pp) ([0-9a-f]{12})(.*)$", st)
+    m3 = re.match(r"^(repcheck|repcheck_pp|cphfcheck) ([0-9a-f]{12})(.*)$", st)
+    m4 = re.match(r"^(construction_cert) ([0-9a-f]{12})(.*)$", st)
     if m:
         head = '<a href="https://cran.r-project.org/package=caverify">%s %s</a>%s' % (
             m.group(1), html.escape(m.group(2)), html.escape(m.group(3)))
@@ -116,17 +183,107 @@ def stamp_html(r):
     elif m3:
         head = '<a href="%s/blob/main/tools/cphf/%s.c">%s %s</a>%s' % (
             REPO_URL, m3.group(1), m3.group(1), m3.group(2), html.escape(m3.group(3)))
+    elif m4:
+        head = '<a href="%s/blob/main/tools/construction_cert.py">%s %s</a>%s' % (
+            REPO_URL, m4.group(1), m4.group(2), html.escape(m4.group(3)))
     else:
         head = html.escape(st)
     links = []
     f = SHA2FILE.get(r.get("array_sha256") or "")
     if f:
         links.append('<a href="%s%s">%s</a>' % (ARRAY_URL, html.escape(f), "array, gzip" if f.endswith(".gz") else "array"))
-    c = SHA2CERT.get(r.get("array_sha256") or "")
+    x = SHA2EXT.get(r.get("array_sha256") or "")
+    if x:
+        links.append('<a href="%s">array, in deposit</a>' % html.escape(x.split("::", 1)[0], quote=True))
+    c = SHA2CERT.get(row_key(r))
     if c:
-        links.append('<a href="%s%s">certificate</a>' % (CERT_URL, html.escape(c)))
-    links.append('<a href="%s">verification log</a>' % LOG_URL)
-    return head + " (" + ", ".join(links) + ")"
+        links.append('<a href="%s">certificate</a>' % html.escape(cert_href(c), quote=True))
+    links.append('<a href="%s">verification notes</a>' % LOG_URL)
+    m = check_method(r) if r.get("tier") == "VERIFIED" else None
+    label = '<b class=method>%s</b>: ' % m if m else ""
+    return label + head + " (" + ", ".join(links) + ")"
+
+
+REFS = {}       # id -> reference (tools/builds_on.py), filled by main()
+REFS_USED = set()
+LB = {}
+LB_CLOSED = set()
+
+
+def short_ref(rid):
+    """Author-year label for a reference: 'Paley 1933', 'Colbourn and Zhou
+    2012', 'Sherwood et al. 2006'; the id when the reference cannot be read."""
+    ref = REFS[rid]["reference"]
+    m = re.search(r"\((\d{4})\)", ref) or re.search(r"\b(1[89]\d\d|20\d\d)\b", ref)
+    year = m.group(1) if m else ""
+    head = ref.split(", ")
+    names = []
+    for part in head:
+        for a in part.split(" and "):
+            a = a.strip()
+            if re.fullmatch(r"(?:[A-Z][a-z]?\.(?:-[A-Z]\.)? ?)+[A-Z][\w'-]+(?: [A-Z][\w'-]+)*", a) \
+                    or re.fullmatch(r"Tran Van Trung", a):
+                names.append(a)
+            else:
+                break
+        else:
+            continue
+        break
+    sur = [re.sub(r"^(?:[A-Z][a-z]?\.(?:-[A-Z]\.)? ?)+", "", n) for n in names]
+    if not sur:
+        return rid
+    who = sur[0] if len(sur) == 1 else ("%s and %s" % tuple(sur) if len(sur) == 2
+                                        else sur[0] + " et al.")
+    return (who + " " + year).strip()
+
+
+def ref_label(rid):
+    """short_ref, with a letter after the year where two works share it ('Colbourn 2015a',
+    'Colbourn 2015b'), in the file order of table/references.csv, so no label names two works."""
+    if not LABELS:
+        groups = {}
+        for i in REFS:
+            groups.setdefault(short_ref(i), []).append(i)
+        for lab, ids in groups.items():
+            for j, i in enumerate(ids):
+                LABELS[i] = lab if len(ids) == 1 else lab + "abcdefghijklmnopqrstuvwxyz"[j]
+    return LABELS.get(rid) or short_ref(rid)
+
+
+LABELS = {}
+
+
+CORRECTIONS_URL = "https://github.com/chrispbsmolen/ca-tools/blob/main/table/CREDIT_CORRECTIONS.csv"
+
+
+def corrected_html(r):
+    """A mark on a row whose credit was corrected (tools/correct_credit.py), linking the log."""
+    d = r.get("_corrected") or []
+    if not d:
+        return ""
+    return ' <a class=corr href="%s">credit corrected %s</a>' % (CORRECTIONS_URL, html.escape(", ".join(d)))
+
+
+def builds_on_html(r):
+    """The works a row builds on, as author-year links to the list at the
+    foot of the page, and 'new method' links for a submitter's own method."""
+    out = []
+    for part in (r.get("builds_on") or "").split(";"):
+        part = part.strip()
+        if part in REFS:
+            REFS_USED.add(part)
+            out.append('<a href=#r%d>%s</a>' % (list(REFS).index(part) + 1,
+                                                html.escape(ref_label(part))))
+        elif part.startswith("new ") or part.startswith("from "):
+            kind, link = part.split(" ", 1)
+            link = link.strip()
+            url = link if link.startswith("http") else (
+                "https://doi.org/" + link[4:] if link.startswith("doi:") else
+                "https://arxiv.org/abs/" + link[6:] if link.startswith("arXiv:") else "")
+            label = "new method" if kind == "new" else "method of the starting array"
+            out.append('<a href="%s">%s</a>' % (html.escape(url), label) if url
+                       else "%s (%s)" % (label, html.escape(link)))
+    return ", ".join(out)
 
 
 def construction_of(r):
@@ -153,6 +310,7 @@ def submissions_html(subs):
                     reverse=True):
         groups.setdefault(slug_of(r), []).append(r)
     shared_fields = (("credit", credit_of), ("construction", construction_of),
+                     ("builds on", lambda r: r.get("builds_on", "")),
                      ("stamp", lambda r: r["verify_stamp"]), ("entered", lambda r: r["entered"]))
     for slug, rs in groups.items():
         rs = sorted(rs, key=lambda r: (r["t"], r["v"], r["k"]))
@@ -178,7 +336,9 @@ def submissions_html(subs):
                        span(ts), span(vs), html.escape(min(r["entered"] for r in rs))))
         lines = []
         for name, f in shared_fields:
-            show = (lambda r0: stamp_html(r0)) if name == "stamp" else (lambda r0: html.escape(f(r0)))
+            show = ((lambda r0: stamp_html(r0)) if name == "stamp" else
+                    (lambda r0: builds_on_html(r0)) if name == "builds on" else
+                    (lambda r0, f=f: html.escape(f(r0))))
             if uniform[name] and f(rs[0]):
                 lines.append("<span class=lbl>%s</span> %s" % (name, show(rs[0])))
             elif name in common:
@@ -204,9 +364,11 @@ def submissions_html(subs):
                            for name, f in shared_fields
                            if name in common and f(r) != common[name])
             af = SHA2FILE.get(r.get("array_sha256") or "")
-            cf = SHA2CERT.get(r.get("array_sha256") or "")
+            cf = SHA2CERT.get(row_key(r))
             tag = tag + note + ('<span class=stamp><a href="%s%s">array</a></span>' % (ARRAY_URL, html.escape(af)) if af else "")
-            tag = tag + ('<span class=stamp><a href="%s%s">certificate</a></span>' % (CERT_URL, html.escape(cf)) if cf else "")
+            tag = tag + ('<span class=stamp><a href="%s">certificate</a></span>' % html.escape(cert_href(cf), quote=True) if cf else "")
+            xf = SHA2EXT.get(r.get("array_sha256") or "")
+            tag = tag + ('<span class=stamp><a href="%s">array, in deposit</a></span>' % html.escape(xf.split("::", 1)[0], quote=True) if xf else "")
             out.append("<tr><td class=n>%d</td><td class=n>%d</td><td class=n>%d</td>"
                        "<td class=n>%d</td><td class=n>%s</td><td class=n>%s</td><td>%s</td>%s</tr>"
                        % (r["t"], r["v"], r["k"], r["N"], prev.group(1) if prev else "",
@@ -240,34 +402,95 @@ LEGEND = [
     ("snapshot_id", "the dated source: <code>colbourn-2024-11-ug</code> for the baseline, "
      "<code>pr-N</code> (or the submission folder name) for a submission, the DOI or the "
      "arXiv id with version (for example <code>doi:10.3390/math12121908</code>, "
-     "<code>arXiv:2510.13122v2</code>) for a paper, empty where "
+     "<code>arXiv:2510.13122v2</code>) for a paper, <code>report:</code> and the number for a "
+     "technical report with neither, empty where "
      "<code>source_detail</code> already carries a dated recipe"),
     ("array_sha256", "SHA-256 of the array in canonical form (0-based symbols, one run per "
      "line), for rows with an array"),
     ("verify_stamp", "the verifier, its version or commit, the date and the machine; on this page "
      "each stamp links to that verifier (caverify on CRAN, or the ca_verify source at that commit), "
-     "to the array file or certificate where one is stored, and to the verification log"),
+     "to the array file or certificate where one is stored, and to the verification notes "
+     "(table/VERIFICATION_LOG.md: how the checks were run, by date, not a record per row; the stamp "
+     "and the array's SHA-256 are the record of the row)"),
     ("entered", "the date the row was added"),
     ("notes", "comparison with the previous best as of entry, credit, submission, and supersession "
      "notes; every construction belongs to the sources the row names, and a row whose construction "
      "is this project's own says so"),
+    ("builds_on", "the published work the entry's construction rests on: ids of "
+     "<a href=\"%s/blob/main/table/references.csv\">table/references.csv</a>, shown on this page "
+     "as author-year links to the list at the foot of the page, 'new' with a link for a "
+     "method of the submitter's own, and 'from' with a link for the own method of the author of "
+     "the array it was built from. Empty where the source of a construction is not known; "
+     "never guessed" % REPO_URL),
     ("lb, lb_evidence", "reserved for lower-bound evidence, empty in every row so far"),
     ("construction", "the construction or search that produced the entry, in a researcher's "
      "words; for the baseline it is Colbourn's own label. Where Colbourn's table and a verified "
      "array give the same entry, the page shows both, labelled. The Dwyer source codes are "
      "Aaron Dwyer's abbreviations for the method; many of his arrays cite personal "
      "communication with Colbourn"),
+    ("family_sha256", "since 2026-11-02, for a row given by a covering perfect hash family: the SHA-256 "
+     "of the family in its canonical form (cphf1, tools/cphf/README.md). An array of more than 10^12 "
+     "entries is not hashed; such a row has an empty array_sha256 and is identified by its family, "
+     "shown on this page as \"identity: family ... (array not hashed)\""),
 ]
 
 
+def floor_at(t, v, k):
+    for r in LB.get((t, v), ()):
+        if r[2] <= k <= r[3]:
+            return r
+    return None
+
+
+def optimal_from(t, v, k0, k1, n):
+    """the smallest k in k0..k1 whose proven floor is n (the floor does not decrease with k)"""
+    import lower_bounds
+    lo, hi = k0, k1
+    while lo < hi:
+        m = (lo + hi) // 2
+        if lower_bounds.lower_bound(t, m, v)[0] >= n:
+            hi = m
+        else:
+            lo = m + 1
+    return lo
+
+
+def optimal_html(t, v, k0, k1, n):
+    if (t, v, k1, n) not in LB_CLOSED:
+        return ""
+    kc = optimal_from(t, v, k0, k1, n)
+    if kc == k0:
+        return "<span class=\"tag opt\">optimal</span>"
+    where = str(k1) if kc == k1 else "%d to %d" % (kc, k1)
+    return "<span class=\"tag opt\">optimal at k = %s</span>" % where
+
+
+def floor_html(r):
+    links = []
+    for rid in filter(None, r[7].split(";")):
+        if rid in REFS:
+            REFS_USED.add(rid)
+            links.append("<a href=#r%d>%s</a>" % (list(REFS).index(rid) + 1, html.escape(ref_label(rid))))
+    if r[5] == "R0":
+        return "<span class=stamp>floor v<sup>t</sup></span>"
+    pre = " (preprint)" if r[9:10] == ["preprint"] else ""
+    if r[5] == "R2":
+        return "<span class=stamp>floor by fixing a symbol, from %s%s</span>" % (links[-1] if links else "", pre)
+    return "<span class=stamp>floor %s%s</span>" % (", ".join(links), pre)
+
+
 def stair(rows_tv):
-    """Rungs (N, k_from, k_to, evidence rows) from CITED and VERIFIED rows."""
-    ev = [r for r in rows_tv if r["tier"] in ("CITED", "VERIFIED")]
+    """Rungs (N, k_from, k_to, evidence rows) from the counted rows (CITED and
+    VERIFIED, less retracted rows; table/ca_table.py counted())."""
+    ev = counted(rows_tv)
     pairs = sorted({(r["N"], r["k"]) for r in ev})
     rungs, bestk = [], (rows_tv[0]["t"] - 1 if rows_tv else 0)
     for n, k in pairs:
         if k > bestk:
-            rungs.append([n, bestk + 1, k])
+            if rungs and rungs[-1][0] == n:
+                rungs[-1][2] = k
+            else:
+                rungs.append([n, bestk + 1, k])
             bestk = k
     out = []
     for n, k0, k1 in rungs:
@@ -294,38 +517,45 @@ def evidence_html(rs):
     ver, seen = [], set()
     # when several rows carry the same array, show the one built here (S8) first
     for r in sorted(rs, key=lambda x: x.get("source_id") != "S8"):
-        if r["tier"] == "VERIFIED" and r["array_sha256"] not in seen:
-            seen.add(r["array_sha256"]); ver.append(r)
+        if r["tier"] == "VERIFIED" and row_key(r) not in seen:
+            seen.add(row_key(r)); ver.append(r)
     cited = [r for r in rs if r["tier"] == "CITED" and r["source_id"] == "S1"]
     lit = [r for r in rs if r["tier"] == "CITED" and r["source_id"] != "S1"]
     parts = []
     if cited and (ver or lit):
-        parts.append('<span class=lbl>Colbourn\'s table</span> %s<br>' %
-                     html.escape(construction_of(cited[0]) or cited[0]["source_detail"]))
+        bo = builds_on_html(cited[0])
+        parts.append('<span class=lbl>Colbourn\'s table</span> %s%s%s<br>' %
+                     (html.escape(construction_of(cited[0]) or cited[0]["source_detail"]),
+                      '<span class=bo>builds on %s</span>' % bo if bo else "", corrected_html(cited[0])))
     for r in lit:
         # a size published in a paper, no array in hand (tier CITED, source S7)
         cr = credit_of(r)
         con = construction_of(r)
-        parts.append('<span class="tag lit">published</span>%s%s%s<br>' % (
+        bo = builds_on_html(r)
+        parts.append('<span class="tag lit">published</span>%s%s%s%s%s<br>' % (
             html.escape(cr + "; ") if cr else "",
             ("<i>%s</i>; " % html.escape(con)) if con else "",
-            html.escape(r["source_detail"])))
+            html.escape(r["source_detail"]),
+            '<span class=bo>builds on %s</span>' % bo if bo else "", corrected_html(r)))
     vparts = []
     for r in ver:
         cr = credit_of(r)
         con = page_text(construction_of(r))
         crs = constant_rows_of(r)
         vparts.append('<span class="tag ver">verified</span>%s%s%s'
-                     '<span class="stamp">%s, sha256 %s%s</span>' % (
+                     '<span class="stamp">%s%s, %s%s</span>%s' % (
                          html.escape(cr + "; ") if cr else "",
                          ("<i>%s</i>; " % html.escape(con)) if con else "",
                          html.escape(r["source_detail"]),
-                         stamp_html(r), html.escape(r["array_sha256"][:12]),
-                         (", " + crs) if crs else ""))
+                         ("builds on %s; " % builds_on_html(r)) if builds_on_html(r) else "",
+                         stamp_html(r), identity_html(r),
+                         (", " + crs) if crs else "", corrected_html(r)))
     parts.append("".join(vparts))
     if not ver and not lit:
         r = rs[0]
-        parts.append(html.escape(construction_of(r) or r["source_detail"] or r["source_id"]))
+        bo = builds_on_html(r)
+        parts.append(html.escape(construction_of(r) or r["source_detail"] or r["source_id"]) +
+                     ('<span class=bo>builds on %s</span>' % bo if bo else "") + corrected_html(r))
     return "".join(parts)
 
 
@@ -339,7 +569,7 @@ def disputed_html(d, rows_tv):
     out = ('<br><span class="tag dis">disputed</span>the construction recorded for this entry, '
            '<i>%s</i>, did not give a covering array at the recorded size when checked here '
            '(<code>%s</code>); the recorded size stays listed and counted, and is not shown to '
-           'be unreachable (<a href="%s">verification log</a>)'
+           'be unreachable (<a href="%s">verification notes</a>)'
            % (html.escape(d["construction"] or d["source_detail"]),
               html.escape(d["source_detail"]), LOG_URL))
     if any(r["tier"] == "VERIFIED" and r["N"] <= d["N"] for r in rest):
@@ -351,9 +581,9 @@ def disputed_html(d, rows_tv):
                      key=lambda r: -r["k"])
         if ver:
             a = ver[0]
-            out += ('<span class="stamp">verified at this point: N = %d (%s), %s, sha256 %s%s</span>'
+            out += ('<span class="stamp">verified at this point: N = %d (%s), %s, %s%s</span>'
                     % (a["N"], html.escape(page_text(construction_of(a))), stamp_html(a),
-                       html.escape(a["array_sha256"][:12]),
+                       identity_html(a),
                        (", " + constant_rows_of(a)) if constant_rows_of(a) else ""))
     return out
 
@@ -364,10 +594,10 @@ def render(rows, manifest, date):
     SHA2FILE.clear(); SHA2FILE.update({m["sha256"]: m["file"] for m in manifest})
     # a SCREENED row whose array was later verified in full (a VERIFIED row
     # with the same hash) is superseded: kept in the table, not shown
-    verified_sha = {r["array_sha256"] for r in rows if r["tier"] == "VERIFIED" and r["array_sha256"]}
-    rows_shown = [r for r in rows if not (r["tier"] == "SCREENED" and r["array_sha256"] in verified_sha)]
+    verified_sha = {row_key(r) for r in rows if r["tier"] == "VERIFIED" and row_key(r)}
+    rows_shown = [r for r in rows if not (r["tier"] == "SCREENED" and row_key(r) in verified_sha)]
     tiers = collections.Counter(r["tier"] for r in rows_shown)
-    mstat = collections.Counter(m["status"] for m in manifest)
+    mstat = collections.Counter(m["status_at_entry"] for m in manifest)
     # community submissions are the S7 rows that came through the submission check (their notes
     # name the submission); S7 rows entered from the literature appear in the stair-steps only
     subs = [r for r in rows_shown if r["source_id"] == "S7" and r["tier"] in ("VERIFIED", "SCREENED")
@@ -379,8 +609,25 @@ def render(rows, manifest, date):
     H = []
     H.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
              "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-             "<title>Covering Array Table</title><style>%s</style></head><body><main>" % CSS)
+             "<title>%s</title>"
+             "<meta name=\"description\" content=\"%s\">"
+             "<meta name=\"author\" content=\"Christopher Smolen\">"
+             "<link rel=\"canonical\" href=\"%s\">"
+             "<meta property=\"og:title\" content=\"%s\">"
+             "<meta property=\"og:description\" content=\"%s\">"
+             "<meta property=\"og:url\" content=\"%s\">"
+             "<script type=\"application/ld+json\">%s</script>"
+             "<style>%s</style></head><body><main>"
+             % (PAGE_TITLE, html.escape(PAGE_DESC), PAGE_URL, PAGE_TITLE, html.escape(PAGE_DESC),
+                PAGE_URL, dataset_jsonld(date, len(rows), len(manifest)), CSS))
     H.append("<h1>Best known covering arrays, with evidence</h1>")
+    H.append("<p class=\"mute\">The covering array table maintained by "
+             "<a href=\"https://github.com/chrispbsmolen\">Christopher Smolen</a> "
+             "(<a href=\"https://orcid.org/0009-0002-9537-7961\">ORCID</a>). "
+             "Cite: <a href=\"https://doi.org/%s\">doi:%s</a>. "
+             "<a href=\"%s/blob/main/submissions/README.md\"><b>Submit an array</b></a> "
+             "· <a href=\"%s\">Download the table (CSV)</a></p>"
+             % (DOI_ALL, DOI_ALL, REPO_URL, RAW_CSV))
     H.append("<p>A covering array CA(N; t, k, v) is an N by k array over v symbols in which "
              "every choice of t columns shows every one of the v<sup>t</sup> value "
              "combinations in some row. This table records, for each strength t and "
@@ -396,10 +643,29 @@ def render(rows, manifest, date):
              "(tier SCREENED); they are listed but do not count as best known. Where Colbourn's "
              "construction for an entry, as checked here, did not give a covering array at the "
              "recorded size, the "
-             "entry stays as recorded and its rung is marked disputed (tier DISPUTED). Improvements "
-             "are not yet propagated through recursive constructions: the propagation engine "
-             "in <a href=\"%s/tree/main/r/livingtable\">r/livingtable</a> is run by hand and "
-             "is not connected to submissions, so no entry here is derived by it.</p>" % REPO_URL)
+             "entry stays as recorded and its rung is marked disputed (tier DISPUTED). No entry "
+             "here is a size this table computed from other entries (a few CITED entries are values "
+             "of a published theorem's formula past the paper's own table, and say so). Sizes that follow from these entries by published "
+             "constructions (fusing symbols, deriving a strength, Power CT and others) are "
+             "recomputed on every change and listed separately, each with its arithmetic, on "
+             "<a href=\"derived.html\">the derived sizes page</a> (%s points); they are not "
+             "counted as best known here. The baseline runs to k = 20,000 at strength 2 and "
+             "k = 10,000 at higher strengths; past that, a stair-step holds only arrays added "
+             "here, its rungs say so, and the derived sizes page evaluates the constructions out "
+             "to k = 100,000 for comparison.</p>" % DERIVED_COUNT[0])
+    H.append("<p><b>What the table covers.</b> The table starts from Charles Colbourn's tables as of "
+             "November 2024. Since then it adds every array submitted and checked here, along with "
+             "published bounds from the literature. The literature is checked every month, starting "
+             "November 2026. A size marked VERIFIED has an array that was checked exactly, and the table says where to get it. A size "
+             "marked CITED is a published bound with no array here yet. If you know of a result that's "
+             "missing, or a size that's wrong, please <a href=\"%s/issues\">open an issue</a>. It will "
+             "be added with credit to its authors.</p>" % REPO_URL)
+    H.append("<p>Many arrays here were found with AI-written search programs, and the rows say so where it is known. "
+             "Every array is checked before it is entered, whatever produced it: exactly (VERIFIED), "
+             "or, when it is too large for the exact check in the time the public check has, on "
+             "random column windows (SCREENED, listed but not counted as best known until its exact "
+             "check passes). Credit goes to the people who submit it and the published methods it "
+             "uses.</p>")
     H.append("<p>Rows are stair-steps: an entry (t, v, k, N) means N runs suffice for up "
              "to k columns, so the best known N at k is the smallest N among entries with "
              "at least k columns. The construction column names the construction or "
@@ -444,39 +710,86 @@ def render(rows, manifest, date):
     H.append("<h2>Best known N by strength and alphabet</h2>")
     H.append("<p class=\"mute\">Open a (t, v) pair to see its stair-step. Each rung gives "
              "the column range it serves, the best known N, and its evidence.</p>")
+    H.append("<p class=\"mute\">Proven floor is the largest lower bound on N that follows from published "
+             "theorems at the last k of the rung, and gap is N minus that floor. A rung marked optimal has a "
+             "gap of 0 and an array of that size verified here; when the floor reaches N only at the wider "
+             "columns of the rung, the tag says at which k. Each floor names the theorem and the paper "
+             "behind it, and the full list is <a href=\"%s/blob/main/table/lower_bounds.csv\">"
+             "table/lower_bounds.csv</a>. Tables with both bounds were published for smaller ranges in 2010, "
+             "2011 and 2020 (Colbourn, Keri, Rivas Soriano and Schlage-Puchta, Lawrence et al., Kokkala et al.). "
+             "This one covers every entry of the table and is kept current with it.</p>" % REPO_URL)
     for (t, v) in sorted(by_tv):
         rs = by_tv[(t, v)]
         steps = stair(rs)
         nver = sum(1 for _, _, _, e in steps if any(r["tier"] == "VERIFIED" for r in e))
-        scr = [r for r in rs if r["tier"] == "SCREENED" and r["array_sha256"] not in verified_sha]
+        scr = [r for r in rs if r["tier"] == "SCREENED" and row_key(r) not in verified_sha]
         dis = {(r["k"], r["N"]): r for r in rs if r["tier"] == "DISPUTED"}
-        H.append("<details><summary>t = %d, v = %d: %d rungs, %d verified%s%s</summary>"
-                 % (t, v, len(steps), nver,
+        der = sorted(DERIVED.get((t, v), []), key=lambda d: int(d["k"]))
+        nopt = sum(1 for n, _, k1, _ in steps if (t, v, k1, n) in LB_CLOSED)
+        H.append("<details><summary>t = %d, v = %d: %d rungs, %d verified%s%s%s%s</summary>"
+                 % (t, v, len(steps), nver, ", %d proven optimal" % nopt if nopt else "",
                     ", %d screened" % len(scr) if scr else "",
-                    ", %d disputed" % len(dis) if dis else ""))
-        H.append("<table><thead><tr><th class=n>k</th><th class=n>N</th>"
-                 "<th>evidence</th></tr></thead><tbody>")
+                    ", %d disputed" % len(dis) if dis else "",
+                    ", %d derived sizes" % len(der) if der else ""))
+        H.append("<table><thead><tr><th class=n>k</th><th class=n>N</th><th class=n>proven floor</th>"
+                 "<th class=n>gap</th><th>evidence</th></tr></thead><tbody>")
+        # Columns past the baseline's range for this (t, v): the table holds only what was
+        # submitted there, so say so on every such rung (no survey of the literature).
+        base_k = max((r["k"] for r in rs if r["source_id"] == "S1"), default=0)
         for n, k0, k1, e in steps:
             krange = str(k1) if k0 == k1 else "%d to %d" % (k0, k1)
-            H.append("<tr><td class=n>%s</td><td class=n>%d</td><td class=ev>%s%s</td></tr>"
-                     % (krange, n, evidence_html(e),
-                        disputed_html(dis[(k1, n)], rs) if (k1, n) in dis else ""))
+            past = ("<span class=stamp>past k = %s, the end of the baseline for this strength and "
+                    "alphabet: at those columns this rung holds only arrays added here, and smaller arrays may be "
+                    "known for some of these columns; <a href=\"derived.html\">the derived sizes "
+                    "page</a> gives what published constructions yield from this table at these "
+                    "widths</span>" % "{:,}".format(base_k)
+                    if base_k and k1 > base_k else "")
+            fl = floor_at(t, v, k1)
+            opt = optimal_html(t, v, k0, k1, n)
+            H.append("<tr><td class=n>%s</td><td class=n>%d</td><td class=n>%s</td><td class=n>%s</td>"
+                     "<td class=ev>%s%s%s%s%s</td></tr>"
+                     % (krange, n, fl[4] if fl else "", n - fl[4] if fl else "", opt, evidence_html(e),
+                        disputed_html(dis[(k1, n)], rs) if (k1, n) in dis else "", past,
+                        floor_html(fl) if fl else ""))
         rung_keys = {(k1, n) for n, _, k1, _ in steps}
         for (dk, dn), d in sorted(dis.items()):
             if (dk, dn) not in rung_keys:
-                H.append("<tr><td class=n>%d</td><td class=n>%d</td><td class=ev>%s%s</td></tr>"
+                H.append("<tr><td class=n>%d</td><td class=n>%d</td><td></td><td></td><td class=ev>%s%s</td></tr>"
                          % (dk, dn, html.escape(construction_of(next(
                              (r for r in rs if r["tier"] == "CITED" and r["k"] == dk and r["N"] == dn), d))),
                             disputed_html(d, rs)))
         for r in scr:
-            H.append("<tr><td class=n>%d</td><td class=n>%d</td><td class=ev>"
+            H.append("<tr><td class=n>%d</td><td class=n>%d</td><td></td><td></td><td class=ev>"
                      "<span class=\"tag scr\">screened</span>%s%s<span class=stamp>%s, "
                      "not counted as best known%s</span></td></tr>"
                      % (r["k"], r["N"], html.escape(credit_of(r) + "; ") if credit_of(r) else "",
                         ("<i>%s</i>; " % html.escape(construction_of(r)) if construction_of(r) else "")
                         + html.escape(r["source_detail"]), stamp_html(r),
                         (", " + constant_rows_of(r)) if constant_rows_of(r) else ""))
+        for d in der:
+            H.append("<tr><td class=n>%s</td><td class=n>%s</td><td></td><td></td><td class=ev>"
+                     "<span class=\"tag lit\">derived</span>%s: %s<span class=stamp>a size that follows from "
+                     "this table by a published construction, with no array on file; not counted as best "
+                     "known (%s); <a href=\"derived.html\">the derived sizes page</a></span></td></tr>"
+                     % (d["k"], d["N"], html.escape(DERIVED_LAWS.get(d["law"], d["law"])),
+                        html.escape(d["arithmetic"]),
+                        "the table's best at this k is %s" % d["lookup_N"] if d["lookup_N"]
+                        else "the table has no entry this wide"))
         H.append("</tbody></table></details>")
+    if REFS_USED:
+        H.append("<h2 id=references>Works the table builds on</h2>")
+        H.append("<p class=\"mute\">Every construction named above, with the paper it comes "
+                 "from. Cite these with the table.</p><ol>")
+        for rid in REFS:                 # file order, which groups related work
+            if rid in REFS_USED:
+                d = REFS[rid]["doi"]
+                link = ("" if not d else " (report %s)" % html.escape(d[7:]) if d.startswith("report:") else ' <a href="%s">%s</a>' % (
+                    "https://arxiv.org/abs/" + d[6:] if d.startswith("arXiv:") else "https://doi.org/" + d,
+                    html.escape(d if d.startswith("arXiv:") else "doi:" + d)))
+                H.append('<li id=r%d>%s%s <span class=mute>(%s; %s)</span></li>'
+                         % (list(REFS).index(rid) + 1, html.escape(REFS[rid]["reference"]), link,
+                            html.escape(ref_label(rid)), rid))
+        H.append("</ol>")
     H.append("</main></body></html>")
     return "\n".join(H) + "\n"
 
@@ -489,11 +802,42 @@ def main():
     a = ap.parse_args()
     date = a.date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     rows, manifest = load(a.table_dir)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import builds_on
+    REFS.update(builds_on.load(a.table_dir))
     cp = os.path.join(a.table_dir, "certificates", "CERTIFICATES.csv")
     if os.path.exists(cp):
         with open(cp, newline="", encoding="utf-8") as f:
             for c in csv.DictReader(f):
-                SHA2CERT[c["array_sha256"]] = c["file"]
+                if c["array_sha256"]:
+                    SHA2CERT[c["array_sha256"]] = c["file"]
+                elif c.get("family_sha256"):
+                    SHA2CERT["family:" + c["family_sha256"]] = c["file"]
+    kp = os.path.join(a.table_dir, "certificates", "EXTERNAL_FAMILIES.csv")
+    if os.path.exists(kp):
+        with open(kp, newline="", encoding="utf-8") as f:
+            for x in csv.DictReader(f):
+                CERT_KEPT[x["file"]] = x["location"].split("::", 1)[0]
+    dp = os.path.join(a.table_dir, "derived.csv")
+    if os.path.exists(dp):
+        with open(dp, newline="", encoding="utf-8") as f:
+            for d in csv.DictReader(f):
+                DERIVED_COUNT[0] += 1
+                DERIVED.setdefault((int(d["t"]), int(d["v"])), []).append(d)
+    xp = os.path.join(a.table_dir, "EXTERNAL.csv")
+    if os.path.exists(xp):
+        with open(xp, newline="", encoding="utf-8") as f:
+            for e in csv.DictReader(f):
+                SHA2EXT[e["sha256"]] = e["location"]
+    lp = os.path.join(a.table_dir, "lower_bounds.csv")
+    if os.path.exists(lp):
+        import lower_bounds
+        sys.setrecursionlimit(100000)
+        _, lb = lower_bounds.load(lp)
+        for r in lb:
+            LB.setdefault((r[0], r[1]), []).append(r)
+        LB_CLOSED.update(lower_bounds.closed_steps(lb, os.path.join(a.table_dir, "ca_frame.csv"),
+                                                   os.path.join(a.table_dir, "ca_table.csv")))
     page = render(rows, manifest, date)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:

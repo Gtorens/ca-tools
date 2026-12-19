@@ -9,4 +9,7 @@ r/cafast/src/*.o
 r/cafast/src/*.so
 workflows_to_install/
 /ca_verify
+/ca_count
 tools/constant_rows
+tools/constant_rows_fast
+__pycache__/

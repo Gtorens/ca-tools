@@ -1,0 +1,50 @@
+# Contact details of a submission pull request (submissions/README.md, rule 5).
+#
+# Every pull request that touches submissions/** must say in its text who is responsible:
+# Name, Email and Affiliation lines (ORCID optional), as in .github/pull_request_template.md.
+# Anonymous and pseudonymous submissions are not accepted (since 2026-11-28). The check runs
+# again whenever the description is edited, without re-running the array checks. The
+# maintainer's own pull requests are exempt; his details are in CITATION.cff.
+#
+# The pull request text is passed through an environment variable and read as data only;
+# the tool comes from the base branch as it is when the run starts.
+
+name: Contact details
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths: ["submissions/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  contact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the tools (current tip of the base branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          # only what the check reads: the repository is 6.6 GB
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/*.py
+            /table/*.csv
+            /submissions/*.txt
+
+      - name: Name, email and affiliation in the pull request text
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          ASSOC: ${{ github.event.pull_request.author_association }}
+        run: |
+          if [ "$ASSOC" = "OWNER" ]; then
+            echo "Pull request by the maintainer: exempt." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s' "$BODY" > body.md
+          python3 tools/pr_contact.py body.md | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
